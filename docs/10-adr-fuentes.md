@@ -19,6 +19,12 @@
 | 014 | IA limitada a tres usos | Q86, no IA de soporte/finanzas/subtítulos |
 | 015 | Meilisearch autohospedado | búsqueda rápida; activar cuando RAM suficiente |
 
+## ADR 016 — Herramientas del monorepo
+
+Aceptada en P0-01. Node.js 24.24.0 LTS y pnpm 12.30.1 fijados en el repositorio. Turborepo ejecuta y almacena en caché las tareas de los paquetes de `apps/*`, `services/*` y `packages/*`. La base TypeScript usa `strict` y resolución `NodeNext` para paquetes ESM de Node. ESLint y Vitest se ejecutan a través del workspace. Las versiones directas se fijan en los manifiestos y las transitivas se registran en `pnpm-lock.yaml`.
+
+GitHub Actions usa los mismos scripts que el desarrollo local y exige instalación congelada. El workflow tiene permiso de lectura y las acciones se fijan por commit.
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.
