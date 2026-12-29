@@ -4,7 +4,7 @@
 |---|---|---|---|
 | P0-01 | Completada | Clon limpio verificado y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) en el [PR #1](https://github.com/EricMartinezLabrin/CMTV/pull/1) | — |
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
-| P0-03 | En revisión | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639474157) | [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) pendiente de revisión |
+| P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 
 ## P0-01
 
@@ -24,6 +24,6 @@ El alcance incluye Compose de desarrollo, Prisma en `packages/db`, migraciones r
 - El 29 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, Vitest (12 pruebas unitarias) y build. Prisma validó el esquema y `migrate diff` confirmó que coincide con la base migrada.
 - Una instancia temporal PostgreSQL 18.7 pasó las dos aplicaciones de migraciones y del seed, la restauración y actualización del snapshot y las siete pruebas de integración. El snapshot conservó el importe de unidades menores superior a `Number.MAX_SAFE_INTEGER` y la fecha UTC. La instancia se ejecutó fuera de Docker porque la sesión no tiene acceso a su socket local.
 
-- La implementación está en `c69ea0a`, rama `p0-03/base-datos`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y `pnpm test:db` con las imágenes de Compose. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639474157)
+- La implementación está en `c69ea0a`, rama `p0-03/base-datos`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y `pnpm test:db` con las imágenes de Compose. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608)
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
