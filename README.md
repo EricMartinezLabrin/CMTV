@@ -16,7 +16,7 @@ Construir una plataforma de streaming e IPTV autorizada, con Roku como primer cl
 8. [Roadmap ejecutable](docs/08-roadmap.md): tareas, dependencias, aceptación y entregables.
 9. [Pruebas](docs/09-pruebas.md): criterios verificables y lanzamiento.
 10. [Decisiones técnicas y fuentes](docs/10-adr-fuentes.md).
-11. [Esquema Prisma inicial](prisma/schema.prisma): borrador del núcleo de fase 1; ampliar siguiendo el modelo lógico.
+11. [Esquema Prisma inicial](packages/db/prisma/schema.prisma): núcleo de fase 1; ampliar siguiendo el modelo lógico.
 12. [AGENTS.md](AGENTS.md): reglas de trabajo de Codex.
 
 ## Cómo comenzar
@@ -38,8 +38,24 @@ Turborepo ejecuta los scripts de los paquetes del workspace. El paquete inicial 
 
 Consulta [el estado de implementación](PROGRESS.md) antes de iniciar otra tarea del [roadmap](docs/08-roadmap.md).
 
+## PostgreSQL y Redis en desarrollo
+
+Con Docker y el complemento Compose, copia `.env.example` a `.env` si aún no existe. Genera una contraseña local y configura `POSTGRES_PASSWORD` y `DATABASE_URL`. El formato de la URL es `postgresql://cmtv:<contraseña-codificada-en-URL>@127.0.0.1:5432/cmtv_dev`. El archivo `.env` se ignora en Git.
+
+```bash
+docker compose -f compose.dev.yml up -d --wait
+pnpm --filter @cmtv/db db:validate
+pnpm build
+pnpm --filter @cmtv/db db:migrate
+pnpm --filter @cmtv/db db:seed
+```
+
+Los puertos se publican en loopback. Si alguno está ocupado, define `POSTGRES_PORT` o `REDIS_PORT` en `.env` y ajusta la URL correspondiente. El seed agrega un tenant, un plan inactivo y un título sin publicar. Se limita a bases locales de desarrollo y prueba y puede repetirse sin duplicar filas. Para detener los servicios y conservar sus volúmenes, usa `docker compose -f compose.dev.yml down`.
+
+`pnpm test:db` arranca un proyecto Compose desechable con puertos y volúmenes propios. Aplica las migraciones desde cero, restaura un snapshot sintético del esquema base para probar su actualización y comprueba las restricciones con PostgreSQL real. GitHub Actions ejecuta la misma prueba.
+
 ## Límites y bloqueantes
 - No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.
 - No se han adquirido derechos audiovisuales, licencia comercial TMDB ni aprobación de Roku. Un login o aceptación de términos no concede derechos de terceros. Las listas aportadas por usuarios externos son privadas; no se utilizan como fuente de ingestión sin autorización independiente verificable.
-- El esquema Prisma es una propuesta inicial sin validación mediante Prisma CLI; no desplegarlo directamente en producción.
+- El esquema inicial y sus migraciones corresponden al entorno de desarrollo. El procedimiento de staging se valida en P0-06.
 - La aplicación Roku, el backend y el resto de los componentes aún no están implementados. Los umbrales y estimaciones son propuestas de arranque, sujetas a mediciones.

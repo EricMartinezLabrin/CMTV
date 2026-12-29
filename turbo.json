@@ -3,14 +3,17 @@
   "globalDependencies": [".nvmrc", "tsconfig.base.json", "eslint.config.mjs"],
   "tasks": {
     "lint": {},
+    "generate": {
+      "outputs": ["src/generated/prisma/**"]
+    },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "generate"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "generate"]
     },
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "generate"],
       "outputs": ["dist/**"]
     }
   }

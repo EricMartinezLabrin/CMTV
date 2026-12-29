@@ -3,6 +3,7 @@ node_modules/
 dist/
 .next/
 coverage/
+/packages/db/src/generated/
 *.tsbuildinfo
 *.log
 .env

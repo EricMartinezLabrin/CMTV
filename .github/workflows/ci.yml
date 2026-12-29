@@ -31,3 +31,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Migraciones e integración con PostgreSQL y Redis
+        run: pnpm test:db

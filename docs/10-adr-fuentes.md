@@ -25,6 +25,14 @@ Aceptada en P0-01. Node.js 24.24.0 LTS y pnpm 12.30.1 fijados en el repositorio.
 
 GitHub Actions usa los mismos scripts que el desarrollo local y exige instalación congelada. El workflow tiene permiso de lectura y las acciones se fijan por commit.
 
+## ADR 017 — Migraciones y base de desarrollo
+
+Aceptada en P0-03 como implementación de ADR 002. Las imágenes de desarrollo fijan PostgreSQL 18.7 y Redis 8.2.13. `@cmtv/db` usa Prisma 7.10.1 con `PrismaPg` para conservar el flujo `prisma migrate deploy` de la arquitectura. La CLI y el cliente se fijan juntos. Los scripts de instalación de dependencias se autorizan por paquete y versión en pnpm. El cliente TypeScript se genera como tarea explícita del workspace.
+
+La primera migración materializa el modelo original. La segunda aplica las restricciones SQL y convierte sus fechas sin zona a `timestamptz(3)`, interpretando los valores anteriores como UTC. Los activos previos vinculados a títulos reciben el discriminador de película y PostgreSQL valida la referencia durante el cambio. La actualización de integridad es transaccional. Si un snapshot viola una restricción, se corrigen los datos con una migración revisada antes de reintentar.
+
+El proyecto Compose de integración restaura un snapshot de laboratorio y verifica la actualización con PostgreSQL real. Redis se usa como servicio auxiliar y mantiene su propia persistencia de desarrollo.
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.
@@ -46,4 +54,4 @@ Volver a verificar antes de implementar o certificar; las políticas y tarifas c
 - Método de cobro específico de premium/B2B, política lifetime, reparto de anuncios, catálogo y precios reales, tarifas y comisiones; solo Stripe/MP créditos están confirmados.
 - Q37: aprovisionamiento automático fue inferido ante respuesta fuera de opciones; validar antes de gasto o acceso remoto.
 - Prioridad entre plataformas posteriores a Roku, hardware real de pruebas y disponibilidad de cuentas de desarrollador.
-- Validar Prisma schema inicial con CLI y revisar constraints SQL; endpoints y entidades de fases futuras se concretan al implementarlas. No hay código ejecutable de producción en este paquete.
+- Concretar los endpoints y las entidades de fases futuras en sus respectivas tareas.

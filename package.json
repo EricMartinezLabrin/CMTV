@@ -10,7 +10,8 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "build": "turbo run build"
+    "build": "turbo run build",
+    "test:db": "bash packages/db/tests/run-integration.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
