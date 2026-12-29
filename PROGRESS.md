@@ -1,9 +1,16 @@
 # CMTV — Estado de implementación
 
-Estado inicial: planificación. Ninguna tarea de software está completada.
-
 | Tarea | Estado | Evidencia | Bloqueante |
 |---|---|---|---|
-| P0-01 | Pendiente | — | Repositorio por inicializar |
+| P0-01 | Bloqueada | Implementación `48019b2` verificada en clon limpio | Falta el remoto GitHub autorizado, el PR y su ejecución de CI |
+
+## P0-01
+
+- P0-01 empieza sin dependencias previas. La base documental está en `312cb30` y la implementación en `48019b2`, rama `p0-01/fundaciones`.
+- El alcance cubre Git, pnpm y Turborepo, versiones fijadas, TypeScript estricto y los comandos de calidad. Incluye `.github/workflows/ci.yml`, guías locales para las siete apps de la arquitectura, la prueba de herramientas en `packages/testkit`, README y ADR 016.
+- El 29 de diciembre de 2026, un clon local nuevo con Node.js 24.24.0, pnpm 12.30.1 y un almacén vacío ejecutó `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (1 prueba) y `pnpm build` correctamente. Node cargó la salida ESM compilada y el clon conservó el lockfile intacto.
+- En el clon temporal, ESLint rechazó una variable sin uso, `typecheck` y `build` rechazaron un parámetro con `any` implícito, y el build fallido no emitió el archivo inválido. La instalación congelada rechazó un manifiesto con una versión distinta del lockfile.
+- `actionlint` 1.7.12 validó el workflow sin errores. Pendiente de confirmar el runner de GitHub mediante un PR en el remoto autorizado.
+- P0-01 solo incorpora herramientas y documentación. Las migraciones, el contrato OpenAPI y las pruebas de Roku corresponden a las tareas que introduzcan esos cambios.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

@@ -1,6 +1,6 @@
 # CMTV — Plan maestro de implementación
 
-Versión 1.0 · 29 de diciembre de 2026 · Documento de planificación, no código de producción.
+Versión 1.0 · 29 de diciembre de 2026
 
 ## Objetivo
 Construir una plataforma de streaming e IPTV autorizada, con Roku como primer cliente, catálogo VOD, televisión en vivo, almacenamiento híbrido, gestión comercial y licenciamiento del reproductor. La arquitectura debe permitir crecer desde dos servidores sin reescribir el núcleo.
@@ -20,7 +20,23 @@ Construir una plataforma de streaming e IPTV autorizada, con Roku como primer cl
 12. [AGENTS.md](AGENTS.md): reglas de trabajo de Codex.
 
 ## Cómo comenzar
-Copiar este paquete al repositorio vacío de CMTV. Abrirlo con Codex, solicitar la tarea P0-01 de `docs/08-roadmap.md`, revisar cada PR y actualizar `PROGRESS.md`. No pedirle implementar todo en una sola ejecución.
+
+Desde la raíz de un clon de CMTV, usa Node.js **24.24.0** y pnpm **12.30.1**. Con [nvm](https://github.com/nvm-sh/nvm) puedes instalar y activar Node desde `.nvmrc`.
+
+```bash
+nvm install
+nvm use
+npm install --global pnpm@12.30.1
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Turborepo ejecuta los scripts de los paquetes del workspace. El paquete inicial `@cmtv/testkit` verifica TypeScript estricto, resolución ESM y compilación de una muestra de prueba, con salida en `packages/testkit/dist/`. Estos comandos funcionan sin servicios, credenciales ni dispositivos externos. El workflow `CI` ejecuta los mismos comandos al abrir o actualizar un pull request.
+
+Consulta [el estado de implementación](PROGRESS.md) antes de iniciar otra tarea del [roadmap](docs/08-roadmap.md).
 
 ## Límites y bloqueantes
 - No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.
