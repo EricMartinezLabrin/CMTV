@@ -1,6 +1,6 @@
 # 04 — Diseño de datos y API
 
-El archivo `prisma/schema.prisma` es el punto de partida del núcleo de fase 1. Este documento define el modelo lógico de todas las fases; convertir cada grupo en migración incremental, no crear cientos de tablas vacías al inicio. Identificadores UUID, UTC, campos createdAt/updatedAt cuando aplica; borrado lógico en catálogo y cuentas, ledger/audit append-only. Índices y constraints adicionales en migraciones SQL revisadas. Todas las entidades tenant-scoped tienen tenantId, FK y filtros explícitos; usar claves compuestas para referencias entre recursos del mismo tenant. PostgreSQL row-level security puede añadirse como defensa adicional tras probar Prisma y pooling, no sustituye controles de aplicación.
+El archivo [schema.prisma](../packages/db/prisma/schema.prisma) contiene el núcleo inicial de fase 1. Este documento define el modelo lógico de todas las fases; convertir cada grupo en migración incremental, no crear cientos de tablas vacías al inicio. Identificadores UUID, UTC, campos createdAt/updatedAt cuando aplica; borrado lógico en catálogo y cuentas, ledger/audit append-only. Índices y constraints adicionales en migraciones SQL revisadas. Todas las entidades tenant-scoped tienen tenantId, FK y filtros explícitos; usar claves compuestas para referencias entre recursos del mismo tenant. PostgreSQL row-level security puede añadirse como defensa adicional tras probar Prisma y pooling, no sustituye controles de aplicación.
 
 ## Modelo lógico completo
 | Entidades | Campos y relaciones relevantes | Restricciones e índices |
@@ -70,7 +70,7 @@ erDiagram
 - Activación manual: vendedor registra transferencia y referencia, verifica evidencia según permisos; transacción crea venta, snapshot precio, suscripción, comisión y notificación; doble clic no vende dos veces. Renovar desde max(now, vigenteHasta) si activo, desde now si vencido. Reversión explícita con auditoría.
 - Planes: versión nueva no modifica contratos vigentes sin migración explícita; límites por cuenta override validado y auditado. Catch-up adicional; DVR cuota incluida según plan.
 - Derechos: default deny cuando expirados, territorios desconocidos o acción no permitida; evaluar antes de programar y antes de ejecutar. Revocación impide nuevas sesiones y deriva política de cierre según contrato.
-- Media: activo solo después de checks; `MediaAsset` debe referenciar título película o episodio, nunca ambos; constraints SQL revisadas para XOR y una versión activa por sujeto. El esquema inicial ilustra relaciones y no incluye todas las restricciones SQL.
+- Media: activo solo después de checks; `MediaAsset` debe referenciar título película o episodio, nunca ambos. La migración de integridad usa una FK compuesta para restringir el tipo del título, `CHECK` para XOR e índices parciales para una maestra activa por sujeto.
 
 ## Contratos REST por módulo
 Base `/v1`; A = admin con permiso específico, T = revendedor/tenant, U = cliente autenticado, D = dispositivo, I = servicio interno, P = público con rate limit. Cada operación exige validación, autorización por objeto y audit donde aplica. Crear especificaciones OpenAPI completas por tarea, incluyendo status 400/401/403/404/409/422/429/503 según contexto. Las rutas son propuesta técnica; no son implementación.

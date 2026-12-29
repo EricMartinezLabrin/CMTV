@@ -3,6 +3,8 @@
 | Tarea | Estado | Evidencia | Bloqueante |
 |---|---|---|---|
 | P0-01 | Completada | Clon limpio verificado y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) en el [PR #1](https://github.com/EricMartinezLabrin/CMTV/pull/1) | — |
+| P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
+| P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 
 ## P0-01
 
@@ -12,5 +14,16 @@
 - En el clon temporal, ESLint rechazó una variable sin uso, `typecheck` y `build` rechazaron un parámetro con `any` implícito, y el build fallido no emitió el archivo inválido. La instalación congelada rechazó un manifiesto con una versión distinta del lockfile.
 - `actionlint` 1.7.12 validó el workflow sin errores. El runner Ubuntu 24.04 de [CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) verificó la instalación congelada, lint, typecheck, Vitest y build en el PR #1.
 - P0-01 solo incorpora herramientas y documentación. Las migraciones, el contrato OpenAPI y las pruebas de Roku corresponden a las tareas que introduzcan esos cambios.
+
+## P0-03
+
+El alcance incluye Compose de desarrollo, Prisma en `packages/db`, migraciones revisadas, seed sintético, pruebas de integración y su ejecución en CI. La aceptación exige aplicar las migraciones desde cero y sobre un snapshot sintético, con aislamiento de las bases y sin credenciales versionadas.
+
+- P0-01 quedó completada en `c2fd396`. P0-02 conserva su estado pendiente hasta recibir los datos de acceso.
+- ADR 017 registra PostgreSQL 18.7, Redis 8.2.13 y Prisma 7.10.1. Las migraciones `20261229000100_init` y `20261229000200_integrity` materializan el modelo original y añaden integridad y fechas UTC.
+- El 29 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, Vitest (12 pruebas unitarias) y build. Prisma validó el esquema y `migrate diff` confirmó que coincide con la base migrada.
+- Una instancia temporal PostgreSQL 18.7 pasó las dos aplicaciones de migraciones y del seed, la restauración y actualización del snapshot y las siete pruebas de integración. El snapshot conservó el importe de unidades menores superior a `Number.MAX_SAFE_INTEGER` y la fecha UTC. La instancia se ejecutó fuera de Docker porque la sesión no tiene acceso a su socket local.
+
+- La implementación está en `c69ea0a`, rama `p0-03/base-datos`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y `pnpm test:db` con las imágenes de Compose. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608)
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
