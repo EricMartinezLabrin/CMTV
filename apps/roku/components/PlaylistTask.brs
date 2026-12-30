@@ -43,33 +43,41 @@ function DownloadPlaylist(transfer as object, address as string, allowHttp as bo
     filesystem = CreateObject("roFileSystem")
     if not transfer.AsyncGetToFile(file) then return { status: "network" }
 
-    maxBytes = 8 * 1024 * 1024
+    maxBytes = 32 * 1024 * 1024
+    reader = CmtvPlaylistReader(address, allowHttp, 2500)
     timer = CreateObject("roTimespan")
     timer.Mark()
-    while timer.TotalMilliseconds() < 20000
+    while timer.TotalMilliseconds() < 40000
         message = wait(200, port)
+        complete = type(message) = "roUrlEvent"
+        if complete
+            status = CmtvPlaylistResponseStatus(message.GetResponseCode())
+            if status <> "ok" then return { status: status }
+        end if
+
+        size = 0
         if filesystem.Exists(file)
             fileInfo = filesystem.Stat(file)
             if type(fileInfo) = "roAssociativeArray"
-                if fileInfo.DoesExist("size")
-                    if fileInfo.size > maxBytes
-                        transfer.AsyncCancel()
-                        return { status: "tooLarge" }
-                    end if
-                end if
+                if fileInfo.DoesExist("size") then size = fileInfo.size
             end if
         end if
 
-        if type(message) = "roUrlEvent"
-            status = CmtvPlaylistResponseStatus(message.GetResponseCode())
-            if status <> "ok" then return { status: status }
-            body = ReadAsciiFile(file)
-            if body = "" then return { status: "invalid" }
-            if Len(body) > maxBytes then return { status: "tooLarge" }
-            return CmtvParsePlaylist(body, address, allowHttp, 2500)
+        readable = size
+        if size > maxBytes then readable = maxBytes
+        result = CmtvReadPlaylistBlocks(reader, file, readable, complete and size <= maxBytes)
+        if result <> invalid
+            if not complete then transfer.AsyncCancel()
+            return result
+        end if
+
+        if complete or size >= maxBytes
+            if not complete then transfer.AsyncCancel()
+            return CmtvFinishPlaylist(reader.parser, size > maxBytes or not complete)
         end if
     end while
 
     transfer.AsyncCancel()
+    if reader.parser.entries.Count() > 0 then return CmtvFinishPlaylist(reader.parser, true)
     return { status: "timeout" }
 end function

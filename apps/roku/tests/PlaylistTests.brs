@@ -50,12 +50,48 @@ sub Main()
     Check("HTML response is invalid", CmtvParsePlaylist("<html>Denied</html>", hlsAddress, false, 100).status = "invalid")
     Check("Malformed header is invalid", CmtvParsePlaylist("#EXTM3UX", hlsAddress, false, 100).status = "invalid")
     Check("Empty catalog differs from invalid response", CmtvParsePlaylist("#EXTM3U", hlsAddress, false, 100).status = "empty")
-    Check("Catalog enforces line limit", CmtvParsePlaylist("#EXTM3U" + String(30001, newline), hlsAddress, false, 100).status = "tooLarge")
+    lateEntry = "#EXTM3U" + String(30001, newline) + "https://provider.example.invalid/a.m3u8"
+    Check("Catalog reaches entries after 30000 lines", CmtvParsePlaylist(lateEntry, hlsAddress, false, 100).entries.Count() = 1)
     windowsList = "﻿#EXTM3U" + Chr(13) + newline + "https://provider.example.invalid/a.m3u8"
     Check("Catalog accepts BOM and CRLF", CmtvParsePlaylist(windowsList, hlsAddress, false, 100).entries.Count() = 1)
+    CheckPlaylistBlocks()
     CheckLoginDraft()
     print "CMTV playlist tests passed"
 end sub
+
+sub CheckPlaylistBlocks()
+    newline = Chr(10)
+    header = "#EXTM3U" + newline
+    first = "#EXTINF:-1,Café local" + newline + "https://provider.example.invalid/first.m3u8" + newline
+    second = "#EXTINF:-1,Canal dos" + newline + "https://provider.example.invalid/second.m3u8" + newline
+    file = "tmp:/cmtv-large-playlist-test.m3u"
+    address = "https://provider.example.invalid/catalog.m3u"
+    prefix = header + String(42, "#") + newline + first + second
+    m.playlistFixture = prefix + String(512, "#")
+
+    reader = CmtvPlaylistReader(address, false, 1)
+    ' The desktop simulator lacks Roku byte I/O. Inject the byte buffer and decoder.
+    reader.readBytes = ReadFixtureBytes
+    reader.decodeBytes = DecodeFixtureBytes
+    reader.blockSize = 64
+    Check("Incomplete block does not advance", CmtvReadPlaylistBlocks(reader, file, 63, false) = invalid and reader.offset = 0)
+    result = CmtvReadPlaylistBlocks(reader, file, 9 * 1024 * 1024, false)
+    Check("Large file reaches first playable entries across blocks", result.status = "ok" and result.limited and result.entries.Count() = 1)
+    Check("Windows preserve UTF-8 and EXTINF metadata", result.entries[0].title = "Café local")
+end sub
+
+function ReadFixtureBytes(file as string, offset as integer, length as integer) as object
+    m.lastFixtureRead = Mid(m.playlistFixture, offset + 1, length)
+    block = []
+    for index = 1 to length
+        block.Push(Asc(Mid(m.lastFixtureRead, index, 1)))
+    end for
+    return block
+end function
+
+function DecodeFixtureBytes(block as object) as string
+    return m.lastFixtureRead
+end function
 
 sub CheckLoginDraft()
     control = {

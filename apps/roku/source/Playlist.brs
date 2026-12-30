@@ -68,20 +68,27 @@ function CmtvPlaylistMetadata(line as string) as object
     return { title: "", group: "Canales" }
 end function
 
-function CmtvParsePlaylist(body as string, address as string, allowHttp as boolean, limit as integer) as object
+function CmtvPlaylistParser(address as string, allowHttp as boolean, limit as integer) as object
+    return {
+        address: address
+        allowHttp: allowHttp
+        limit: limit
+        entries: []
+        metadata: invalid
+        headerSeen: false
+        lineBreak: CreateObject("roRegex", "\r\n|\r", "")
+        header: CreateObject("roRegex", "^#EXTM3U([ \t]|$)", "i")
+        hls: CreateObject("roRegex", "^#EXT-X-(STREAM-INF:|TARGETDURATION:|MEDIA-SEQUENCE:|I-FRAME-STREAM-INF:|PART:)", "i")
+    }
+end function
+
+function CmtvFeedPlaylist(parser as object, body as string) as dynamic
     newline = Chr(10)
-    lineBreak = CreateObject("roRegex", "\r\n|\r", "")
-    body = lineBreak.ReplaceAll(body, newline)
+    body = parser.lineBreak.ReplaceAll(body, newline)
     bodySize = Len(body)
     bom = "﻿"
-    header = CreateObject("roRegex", "^#EXTM3U([ \t]|$)", "i")
-    hls = CreateObject("roRegex", "^#EXT-X-(STREAM-INF:|TARGETDURATION:|MEDIA-SEQUENCE:|I-FRAME-STREAM-INF:|PART:)", "i")
     cursor = 1
-    headerSeen = false
-    entries = []
-    metadata = invalid
-    for lineNumber = 1 to 30000
-        if cursor > bodySize then exit for
+    while cursor <= bodySize
         separator = Instr(cursor, body, newline)
         if separator = 0 then separator = bodySize + 1
         lineSize = separator - cursor
@@ -89,40 +96,129 @@ function CmtvParsePlaylist(body as string, address as string, allowHttp as boole
         cursor = separator + 1
 
         if lineSize > 4096
-            if not headerSeen then return { status: "invalid", entries: [] }
-            metadata = invalid
+            if not parser.headerSeen then return { status: "invalid", entries: [] }
+            parser.metadata = invalid
         else if lineSize > 0
             line = Mid(body, start, lineSize).Trim()
-            if not headerSeen
+            if not parser.headerSeen
                 if Left(line, Len(bom)) = bom then line = Mid(line, Len(bom) + 1)
                 if line <> ""
-                    if not header.IsMatch(line) then return { status: "invalid", entries: [] }
-                    headerSeen = true
+                    if not parser.header.IsMatch(line) then return { status: "invalid", entries: [] }
+                    parser.headerSeen = true
                 end if
-            else if hls.IsMatch(line)
-                entry = { title: "Reproducir HLS", group: "Canales", url: address, format: "hls" }
+            else if parser.hls.IsMatch(line)
+                entry = { title: "Reproducir HLS", group: "Canales", url: parser.address, format: "hls" }
                 return { status: "ok", entries: [entry], limited: false }
             else if Left(UCase(line), 8) = "#EXTINF:"
-                metadata = CmtvPlaylistMetadata(line)
+                parser.metadata = CmtvPlaylistMetadata(line)
             else if line <> "" and Left(line, 1) <> "#"
-                if CmtvIsWebUrl(line) and (allowHttp or CmtvIsSecureUrl(line))
+                if CmtvIsWebUrl(line) and (parser.allowHttp or CmtvIsSecureUrl(line))
                     format = CmtvStreamFormat(line)
                     if format <> ""
-                        if entries.Count() >= limit then return { status: "ok", entries: entries, limited: true }
+                        if parser.entries.Count() >= parser.limit then return CmtvFinishPlaylist(parser, true)
+                        metadata = parser.metadata
                         if metadata = invalid then metadata = { title: "", group: "Canales" }
-                        if metadata.title = "" then metadata.title = "Canal " + (entries.Count() + 1).ToStr()
-                        entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format })
+                        if metadata.title = "" then metadata.title = "Canal " + (parser.entries.Count() + 1).ToStr()
+                        parser.entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format })
                     end if
                 end if
-                metadata = invalid
+                parser.metadata = invalid
             end if
         end if
-    end for
+    end while
+    return invalid
+end function
 
-    if cursor <= bodySize and entries.Count() = 0 then return { status: "tooLarge", entries: [] }
-    if not headerSeen then return { status: "invalid", entries: [] }
-    if entries.Count() = 0 then return { status: "empty", entries: [] }
-    return { status: "ok", entries: entries, limited: cursor <= bodySize }
+function CmtvFinishPlaylist(parser as object, limited as boolean) as object
+    if limited and parser.entries.Count() = 0 then return { status: "tooLarge", entries: [] }
+    if not parser.headerSeen then return { status: "invalid", entries: [] }
+    if parser.entries.Count() = 0 then return { status: "empty", entries: [] }
+    return { status: "ok", entries: parser.entries, limited: limited }
+end function
+
+function CmtvPlaylistReader(address as string, allowHttp as boolean, limit as integer) as object
+    return {
+        parser: CmtvPlaylistParser(address, allowHttp, limit)
+        offset: 0
+        discardLine: false
+        blockSize: 64 * 1024
+        readBytes: CmtvReadPlaylistBytes
+        decodeBytes: CmtvDecodePlaylistBytes
+    }
+end function
+
+function CmtvReadPlaylistBytes(file as string, offset as integer, length as integer) as dynamic
+    block = CreateObject("roByteArray")
+    if not block.ReadFile(file, offset, length) then return invalid
+    if block.Count() <> length then return invalid
+    return block
+end function
+
+function CmtvDecodePlaylistBytes(block as object) as string
+    return block.ToAsciiString()
+end function
+
+function CmtvReadPlaylistBlocks(reader as object, file as string, available as integer, complete as boolean) as dynamic
+    blockSize = reader.blockSize
+    readBytes = reader.readBytes
+    decodeBytes = reader.decodeBytes
+    while reader.offset < available
+        length = available - reader.offset
+        if length >= blockSize
+            length = blockSize
+        else if not complete
+            exit while
+        end if
+
+        block = readBytes(file, reader.offset, length)
+        if block = invalid then return { status: "failed" }
+        finalBlock = complete and reader.offset + length = available
+        boundary = length
+        if not finalBlock
+            ' Decode only complete lines so split UTF-8 characters are re-read.
+            while boundary > 0
+                value = block[boundary - 1]
+                if value = 10 or value = 13 then exit while
+                boundary--
+            end while
+        end if
+
+        if boundary = 0
+            if not reader.parser.headerSeen then return { status: "invalid" }
+            reader.offset += length
+            reader.parser.metadata = invalid
+            reader.discardLine = true
+        else
+            start = 0
+            if reader.discardLine
+                while start < boundary
+                    value = block[start]
+                    start++
+                    if value = 10 or value = 13
+                        reader.discardLine = false
+                        exit while
+                    end if
+                end while
+            end if
+            if start < boundary
+                if start > 0 or boundary < length
+                    block = readBytes(file, reader.offset + start, boundary - start)
+                    if block = invalid then return { status: "failed" }
+                end if
+                result = CmtvFeedPlaylist(reader.parser, decodeBytes(block))
+                if result <> invalid then return result
+            end if
+            reader.offset += boundary
+        end if
+    end while
+    return invalid
+end function
+
+function CmtvParsePlaylist(body as string, address as string, allowHttp as boolean, limit as integer) as object
+    parser = CmtvPlaylistParser(address, allowHttp, limit)
+    result = CmtvFeedPlaylist(parser, body)
+    if result <> invalid then return result
+    return CmtvFinishPlaylist(parser, false)
 end function
 
 function CmtvCatalogRows(catalog as object, query as string) as object

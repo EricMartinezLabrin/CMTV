@@ -16,7 +16,7 @@ Introduce los datos directamente en el televisor. La app conserva los campos en 
 
 - Xtream se limita al perfil `get.php` con `m3u_plus` y salida `m3u8`. La disponibilidad varía por proveedor. [Referencia del perfil compatible](https://github.com/worldofiptvcom/xtream-codes-api/blob/master/docs/utilities/playlists.md)
 - Acepta catálogos M3U con URLs absolutas HLS, MP4 o MKV y manifiestos HLS directos. La reproducción depende del códec, modelo y sistema del Roku. Los enlaces MPEG-TS directos, Stalker y flujos que exigen DRM o headers personalizados quedan fuera de esta edición. [Formatos de Roku](https://developer.roku.com/dev/docs/media)
-- Mantiene una lista durante la sesión y hasta 2500 entradas compatibles. La descarga tiene un límite de 20 segundos y la escena supervisa la operación con un límite de 25 segundos. El parser limita el tamaño y la cantidad de líneas.
+- Mantiene una lista durante la sesión y hasta 2500 entradas compatibles. Lee la descarga temporal por bloques de 64 KiB y puede mostrar las primeras entradas sin esperar a que termine todo el catálogo. Conserva topes de 32 MiB y 40 segundos de descarga, con supervisión de 50 segundos en la escena.
 
 ## Compilar y verificar
 

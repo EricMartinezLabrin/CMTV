@@ -285,7 +285,7 @@ sub OnPlaylist(event as object)
         m.settingsPanel.visible = false
         m.browser.visible = true
         ShowCatalog("")
-        if result.limited then SetStatus("Se cargaron " + m.catalog.Count().ToStr() + " entradas. La lista supera el límite de lectura.")
+        if result.limited then SetStatus("Vista parcial: " + m.catalog.Count().ToStr() + " entradas compatibles.")
         return
     end if
     messages = {
@@ -295,7 +295,7 @@ sub OnPlaylist(event as object)
         timeout: "El servidor tardó demasiado. Puedes volver a cargar la lista."
         empty: "La lista no contiene entradas HLS, MP4 o MKV compatibles."
         invalid: "El servidor no devolvió una lista M3U o HLS válida."
-        tooLarge: "La lista supera el límite de lectura. Solicita a tu proveedor una lista más pequeña."
+        tooLarge: "No se encontraron canales compatibles en la parte que se pudo leer."
     }
     message = messages.Lookup(result.status)
     if message = invalid then message = "No se pudo procesar la lista. Puedes reintentar."
