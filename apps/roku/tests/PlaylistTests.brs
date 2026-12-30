@@ -97,10 +97,16 @@ sub CheckLoginDraft()
     event.selection = 1
     event.dialog.close = false
     event.dialog.text = "clave-mientras-escribo"
+    event.dialog.buttons = ["Aceptar", "Mostrar / ocultar", "Cancelar"]
     OnKeyboard(event)
     Check("Show password keeps dialog and text", not event.dialog.keyboard.textEditBox.secureMode and not event.dialog.close and event.dialog.text = "clave-mientras-escribo")
+    Check("Visibility toggle leaves the active button list alone", event.dialog.buttons[1] = "Mostrar / ocultar")
     OnKeyboard(event)
     Check("Hide password preserves the draft", event.dialog.keyboard.textEditBox.secureMode and event.dialog.text = "clave-mientras-escribo")
+    Check("Visibility toggle never changes the active dialog buttons", event.dialog.buttons[1] = "Mostrar / ocultar" and not event.dialog.close)
+    event.selection = 0
+    OnKeyboard(event)
+    Check("Password can be accepted after toggling twice", event.dialog.close and m.credentials.password = "clave-mientras-escribo")
 end sub
 
 sub Check(label as string, passed as boolean)

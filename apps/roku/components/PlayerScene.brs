@@ -134,7 +134,7 @@ sub OpenKeyboard(field as string, title as string, secret as boolean, value as s
     dialog = CreateObject("roSGNode", "KeyboardDialog")
     dialog.title = title
     dialog.buttons = ["Aceptar", "Cancelar"]
-    if field = "password" then dialog.buttons = ["Aceptar", "Mostrar contraseña", "Cancelar"]
+    if field = "password" then dialog.buttons = ["Aceptar", "Mostrar / ocultar", "Cancelar"]
     dialog.keyboard.textEditBox.secureMode = secret
     dialog.text = value
     dialog.ObserveField("buttonSelected", "OnKeyboard")
@@ -146,11 +146,9 @@ sub OnKeyboard(event as object)
     dialog = event.GetRoSGNode()
     field = m.editField
     if field = "password" and event.GetData() = 1
-        hidePassword = not dialog.keyboard.textEditBox.secureMode
-        dialog.keyboard.textEditBox.secureMode = hidePassword
-        buttonText = "Ocultar contraseña"
-        if hidePassword then buttonText = "Mostrar contraseña"
-        dialog.buttons = ["Aceptar", buttonText, "Cancelar"]
+        ' Keep the active dialog buttons and their focus stable during this event.
+        inputField = dialog.keyboard.textEditBox
+        inputField.secureMode = not inputField.secureMode
         return
     end if
     value = dialog.text

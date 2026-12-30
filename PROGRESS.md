@@ -6,7 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| ROKU-01 | Bloqueada | ZIP 0.1.5 con URL dinámica, conservación del formulario y visibilidad de contraseña | Carga y reproducción de 0.1.5 pendientes de confirmar en Roku físico |
+| ROKU-01 | Bloqueada | ZIP 0.1.6 con ajuste del teclado de contraseña a partir de la prueba física de 0.1.5 | Confirmar teclado, carga y reproducción de 0.1.6 en Roku físico |
 
 ## P0-01
 
@@ -53,5 +53,6 @@ Alcance en `apps/roku`: ZIP de desarrollo, acceso directo Xtream mediante lista 
 - Para 0.1.3 pasaron la instalación congelada, lint, typecheck, tests y build. Se verificaron el manifiesto, los controles iniciales y el temporizador del ZIP. Sigue pendiente reproducir una lista real con 0.1.3 en el Roku físico.
 - La versión 0.1.4 incorpora el logotipo autorizado proporcionado por el propietario y la identidad de Cuentas México TV en el formulario y el catálogo.
 - La versión 0.1.5 muestra la URL del proveedor al aceptar el usuario y conserva los datos hasta la acción explícita de borrado o el cierre de la sesión. El simulador ejecutó los callbacks del formulario para probar la conservación de los campos y la alternancia de visibilidad de contraseña. Como la API de CMTV sigue pendiente, la URL aparece localmente en esta edición y el envío al proveedor requiere pulsar **Iniciar sesión**.
+- En Roku físico, el propietario reportó que el diálogo de contraseña de 0.1.5 dejaba de responder al cambiar su visibilidad. La versión 0.1.6 mantiene fijos los botones del diálogo y alterna solo el campo seguro. La prueba de regresión verifica dos alternancias y la aceptación posterior del texto.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
