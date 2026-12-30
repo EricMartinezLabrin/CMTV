@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="ChannelCard" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="OnContent" />
+        <field id="itemHasFocus" type="boolean" onChange="OnFocus" />
+        <field id="rowIndex" type="integer" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/ChannelCard.brs" />
+    <children>
+        <Rectangle id="outline" width="216" height="98" color="0x25374bff" />
+        <Rectangle id="surface" translation="[3,3]" width="210" height="92" color="0x142e3fff" />
+        <Rectangle translation="[13,15]" width="24" height="3" color="0x75e6c5ff" />
+        <Label id="channelTitle" translation="[12,27]" width="192" height="62" wrap="true" maxLines="2" color="0xf5f9ffff" font="font:MediumBoldSystemFont" />
+    </children>
+</component>

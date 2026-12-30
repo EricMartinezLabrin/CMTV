@@ -6,8 +6,9 @@ Versión de desarrollo independiente de CMTV. Abre una lista autorizada de un pr
 
 1. Activa el modo desarrollador en el Roku. En la misma red, abre en el navegador la dirección que muestra el dispositivo e inicia sesión en su instalador. [Guía oficial de Roku](https://developer.roku.com/dev/docs/developer-setup)
 2. En **Development Application Installer**, carga `cmtv-iptv-roku.zip` y selecciona **Install**.
-3. Abre **CMTV Player**. En el menú izquierdo, introduce **Servidor Xtream**, **Usuario Xtream** y **Contraseña Xtream**. Escribe la dirección base con el puerto indicado por tu proveedor. Usa **Cargar Xtream**. Para una URL completa, usa **Abrir URL M3U/HLS**.
-4. Navega a la lista con el control remoto y pulsa **OK** para reproducir. **Atrás** detiene la reproducción y vuelve a la lista. **Buscar en la lista** acepta el nombre total o parcial del canal. **Borrar sesión** elimina la lista y las credenciales de la app.
+3. Abre **CMTV Player** y selecciona **Configurar IPTV**. Introduce **Servidor Xtream**, **Usuario Xtream** y **Contraseña Xtream**. Escribe la dirección base con el puerto indicado por tu proveedor y selecciona **Cargar Xtream**. Para una URL completa, usa **Abrir URL M3U/HLS**.
+4. Usa izquierda y derecha para recorrer una fila y arriba o abajo para cambiar de categoría. La vista destacada se actualiza con el canal enfocado. Pulsa **OK** para reproducir y **Atrás** para detener y volver al catálogo.
+5. **Buscar** filtra por canal o categoría. **Opciones** abre **Configurar IPTV** desde el catálogo. **Borrar sesión** elimina la lista y las credenciales de la app.
 
 Introduce los datos directamente en el televisor. La app los conserva en memoria durante la sesión y pide confirmación antes de usar HTTP. Para HTTPS activa la validación del certificado del servidor. Usa el endpoint canónico de un proveedor autorizado de confianza, ya que el transporte nativo puede seguir redirecciones del proveedor. Los errores presentados por CMTV omiten las URLs y credenciales. Los registros de depuración del dispositivo pueden contener detalles del transporte, por lo que se deben revisar antes de compartir.
 
@@ -28,4 +29,8 @@ pnpm --filter @cmtv/roku test
 pnpm --filter @cmtv/roku build
 ```
 
-El ZIP queda en `apps/roku/dist/cmtv-iptv-roku.zip`. El simulador prueba el código BrightScript del parser, el perfil Xtream y los formatos. La validación física requiere instalar el ZIP, cargar tu lista, buscar un canal, reproducir y volver con **Atrás**. Para una prueba sin proveedor, sirve el HLS sintético del [laboratorio](../../docs/11-requisitos-publicacion.md#fixtures-de-laboratorio) desde un origen en tu red y ábrelo por URL. Registra modelo, versión de Roku OS y el resultado de cada acción.
+El ZIP queda en `apps/roku/dist/cmtv-iptv-roku.zip`. El simulador prueba el parser, el perfil Xtream, los formatos y la agrupación y búsqueda de canales. La validación física requiere instalar el ZIP, cargar tu lista, recorrer dos filas, buscar un canal, reproducir y volver con **Atrás**. Para una prueba sin proveedor, sirve el HLS sintético del [laboratorio](../../docs/11-requisitos-publicacion.md#fixtures-de-laboratorio) desde un origen en tu red y ábrelo por URL. Registra modelo, versión de Roku OS y el resultado de cada acción.
+
+El fondo original [costa-cmtv.jpg](images/costa-cmtv.jpg) se creó con ImageGen integrado. Las tarjetas se trazan en SceneGraph con nombres y categorías de la lista.
+
+> Use case: photorealistic-natural. Asset: 16:9 background for the CMTV television app home screen. Wide cinematic photograph of a rugged coast at blue hour, with deep navy sea, an atmospheric teal band near the horizon, and a prominent dark cliff on the far right. The left half is deep, nearly solid midnight blue with soft low-contrast texture so white overlay text will be easy to read. Keep the brightest details in the upper right and the bottom dark. Sophisticated, restrained grading, realistic photography, no people, no text, no graphics, no logos, no watermarks.

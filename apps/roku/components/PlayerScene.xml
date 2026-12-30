@@ -4,14 +4,29 @@
     <script type="text/brightscript" uri="pkg:/components/PlayerScene.brs" />
     <children>
         <Group id="browser">
-            <Rectangle width="1280" height="720" color="0x0c1422ff" />
-            <Label translation="[62,40]" width="1120" height="60" text="CMTV Player" color="0xf5f9ffff" font="font:LargeBoldSystemFont" />
-            <Label translation="[64,129]" width="380" text="Origen IPTV" color="0x74e3c2ff" font="font:MediumBoldSystemFont" />
-            <Label translation="[492,129]" width="700" text="Canales y videos" color="0x74e3c2ff" font="font:MediumBoldSystemFont" />
-            <Rectangle translation="[465,131]" width="2" height="455" color="0x26374fff" />
-            <LabelList id="actions" translation="[64,182]" itemSize="[375,44]" numRows="8" />
-            <LabelList id="channels" translation="[492,182]" itemSize="[706,44]" numRows="9" />
-            <Label id="status" translation="[64,611]" width="1150" height="64" wrap="true" color="0xdde8f8ff" />
+            <Rectangle width="1280" height="720" color="0x07121eff" />
+            <Poster width="1280" height="540" loadDisplayMode="scaleToZoom" uri="pkg:/images/costa-cmtv.jpg" />
+            <Rectangle translation="[0,380]" width="1280" height="340" color="0x07121ef6" />
+            <Label translation="[60,34]" width="290" height="40" text="CMTV  PLAYER" color="0x75e6c5ff" font="font:MediumBoldSystemFont" />
+            <Button id="settingsButton" translation="[838,29]" text="Configurar IPTV" minWidth="220" height="46" />
+            <Button id="searchButton" translation="[1066,29]" text="Buscar" minWidth="152" height="46" />
+            <Label id="heroCategory" translation="[60,118]" width="690" height="34" color="0x75e6c5ff" font="font:MediumBoldSystemFont" />
+            <Label id="heroTitle" translation="[58,155]" width="735" height="118" wrap="true" maxLines="2"
+                color="0xf5f9ffff" font="font:ExtraLargeBoldSystemFont" />
+            <Button id="primaryButton" translation="[58,286]" text="Configurar IPTV" minWidth="238" height="60" showFocusFootprint="true" />
+            <RowList id="channels" translation="[60,397]" itemComponentName="ChannelCard"
+                itemSize="[1160,129]" itemSpacing="[0,9]" numRows="2"
+                rowItemSize="[[216,98]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]"
+                rowLabelOffset="[[0,8]]" rowFocusAnimationStyle="floatingFocus"
+                vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false" />
+            <Label id="status" translation="[60,670]" width="1160" height="41" wrap="true" color="0xd6e1eeff" font="font:SmallSystemFont" />
+            <Group id="settingsPanel" visible="false">
+                <Rectangle width="1280" height="720" color="0x070e18ce" />
+                <Rectangle translation="[48,110]" width="520" height="510" color="0x112537ff" />
+                <Label translation="[80,133]" width="445" height="44" text="Configurar IPTV" color="0x75e6c5ff" font="font:MediumBoldSystemFont" />
+                <LabelList id="actions" translation="[80,198]" itemSize="[450,45]" numRows="7" />
+                <Label id="settingsStatus" translation="[84,542]" width="442" height="64" wrap="true" color="0xd6e1eeff" font="font:SmallSystemFont" />
+            </Group>
         </Group>
         <Video id="player" width="1280" height="720" visible="false" />
     </children>

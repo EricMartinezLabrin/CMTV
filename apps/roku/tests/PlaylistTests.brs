@@ -13,7 +13,8 @@ sub Main()
     Check("URL accepts IPv6", CmtvIsWebUrl("https://[2001:db8::1]:8443/live.m3u8"))
 
     catalog = "#EXTM3U" + newline
-    catalog += "#EXTINF:-1 tvg-name=" + Chr(34) + "Prueba, uno" + Chr(34) + ",Canal, uno" + newline
+    catalog += "#EXTINF:-1 tvg-name=" + Chr(34) + "Prueba, uno" + Chr(34)
+    catalog += " group-title=" + Chr(34) + "Noticias, local" + Chr(34) + ",Canal, uno" + newline
     catalog += "https://provider.example.invalid/live/A.M3U8?token=fixture" + newline
     catalog += "#EXTINF:-1,Clip" + newline
     catalog += "https://provider.example.invalid/lab/clip.mp4" + newline
@@ -26,6 +27,13 @@ sub Main()
     Check("M3U parses supported entries", result.status = "ok" and result.entries.Count() = 2)
     Check("M3U separates quoted attributes and title", result.entries[0].title = "Canal, uno")
     Check("M3U maps supported formats", result.entries[0].format = "hls" and result.entries[1].format = "mp4")
+    Check("M3U keeps group names with commas", result.entries[0].group = "Noticias, local")
+    rows = CmtvCatalogRows(result.entries, "")
+    Check("Catalog builds ordered rows with a default group", rows.Count() = 2 and rows[1].label = "Canales")
+    rows = CmtvCatalogRows(result.entries, "NOTICIAS")
+    Check("Search matches category and ignores case", rows.Count() = 1 and rows[0].entries[0].title = "Canal, uno")
+    rows = CmtvCatalogRows(result.entries, "clip")
+    Check("Search also matches titles", rows.Count() = 1 and rows[0].entries[0].format = "mp4")
     result = CmtvParsePlaylist(catalog, "http://provider.example.invalid/list.m3u", true, 100)
     Check("HTTP requires caller authorization", result.entries.Count() = 3)
     result = CmtvParsePlaylist(catalog, "https://provider.example.invalid/list.m3u", false, 1)

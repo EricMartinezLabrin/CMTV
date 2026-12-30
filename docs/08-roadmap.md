@@ -6,7 +6,7 @@ No iniciar todas las fases a la vez. Cada fila es un entregable verificable y pu
 
 | ID | Depende | Entregable | Aceptación |
 |---|---|---|---|
-| ROKU-01 | P0-01, P0-04 | Reproductor de desarrollo independiente para una lista autorizada mediante Xtream o URL M3U/HLS | ZIP, pruebas del parser, navegación y reproducción verificadas en Roku físico |
+| ROKU-01 | P0-01, P0-04 | Reproductor de desarrollo independiente para una lista autorizada mediante Xtream o URL M3U/HLS. Catálogo de TV con destacado, filas por categoría y búsqueda. | ZIP, pruebas del parser, navegación y reproducción verificadas en Roku físico |
 
 ROKU-01 adelanta una prueba del cliente externo por decisión del propietario. Después se retoma el roadmap y se conservan las dependencias de F1-10, F1-12 y F3-01.
 

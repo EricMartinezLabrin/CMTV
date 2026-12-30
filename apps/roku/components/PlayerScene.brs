@@ -4,23 +4,62 @@ sub init()
     m.channels = m.top.FindNode("channels")
     m.player = m.top.FindNode("player")
     m.status = m.top.FindNode("status")
+    m.settingsStatus = m.top.FindNode("settingsStatus")
+    m.settingsPanel = m.top.FindNode("settingsPanel")
+    m.settingsButton = m.top.FindNode("settingsButton")
+    m.searchButton = m.top.FindNode("searchButton")
+    m.primaryButton = m.top.FindNode("primaryButton")
+    m.heroTitle = m.top.FindNode("heroTitle")
+    m.heroCategory = m.top.FindNode("heroCategory")
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
-    m.visibleEntries = []
+    m.visibleRows = []
+    m.featured = invalid
     m.playing = false
     m.task = invalid
 
     actions = CreateObject("roSGNode", "ContentNode")
-    titles = ["Servidor Xtream", "Usuario Xtream", "Contraseña Xtream", "Cargar Xtream", "Abrir URL M3U/HLS", "Buscar en la lista", "Borrar sesión"]
+    titles = ["Servidor Xtream", "Usuario Xtream", "Contraseña Xtream", "Cargar Xtream", "Abrir URL M3U/HLS", "Borrar sesión"]
     for each title in titles
         actions.CreateChild("ContentNode").title = title
     end for
     m.actions.content = actions
     m.actions.ObserveField("itemSelected", "OnAction")
-    m.channels.ObserveField("itemSelected", "OnChannel")
+    m.channels.ObserveField("rowItemSelected", "OnChannel")
+    m.channels.ObserveField("rowItemFocused", "OnChannelFocused")
+    m.settingsButton.ObserveField("buttonSelected", "OpenSettings")
+    m.searchButton.ObserveField("buttonSelected", "OpenSearch")
+    m.primaryButton.ObserveField("buttonSelected", "OnPrimary")
     m.player.ObserveField("state", "OnPlaybackState")
+    UpdateFeature(invalid)
+    m.primaryButton.SetFocus(true)
+    SetStatus("Conecta tu proveedor con Xtream o una URL M3U/HLS.")
+end sub
+
+sub SetStatus(message as string)
+    m.status.text = message
+    m.settingsStatus.text = message
+end sub
+
+sub OpenSettings()
+    m.settingsPanel.visible = true
     m.actions.SetFocus(true)
-    m.status.text = "Configura el acceso Xtream de tu proveedor o abre una URL autorizada."
+end sub
+
+sub OpenSearch()
+    if m.catalog.Count() = 0
+        SetStatus("Carga una lista para buscar canales.")
+        return
+    end if
+    OpenKeyboard("search", "Buscar canales o categorías", false, "")
+end sub
+
+sub OnPrimary()
+    if m.featured = invalid
+        OpenSettings()
+    else
+        PlayEntry(m.featured)
+    end if
 end sub
 
 sub OnAction(event as object)
@@ -37,12 +76,6 @@ sub OnAction(event as object)
     else if action = 4
         OpenKeyboard("m3u", "URL M3U o HLS", true, "")
     else if action = 5
-        if m.catalog.Count() = 0
-            m.status.text = "Carga una lista para buscar canales."
-        else
-            OpenKeyboard("search", "Buscar canales", false, "")
-        end if
-    else if action = 6
         ClearSession()
     end if
 end sub
@@ -70,25 +103,25 @@ sub OnKeyboard(event as object)
     if field = "server"
         server = CmtvXtreamBase(value)
         if server = ""
-            m.status.text = "Escribe la dirección base del servidor, con su puerto si corresponde."
+            SetStatus("Escribe la dirección base del servidor, con su puerto si corresponde.")
             return
         end if
         if server <> m.credentials.server
             ClearSession()
             m.credentials.server = server
         end if
-        m.status.text = "Servidor configurado. Añade el usuario y la contraseña de ese proveedor."
+        SetStatus("Servidor configurado. Añade el usuario y la contraseña de ese proveedor.")
     else if field = "username"
         if value.Trim() <> m.credentials.username then m.credentials.password = ""
         m.credentials.username = value.Trim()
-        m.status.text = "Usuario configurado."
+        SetStatus("Usuario configurado.")
     else if field = "password"
         m.credentials.password = value
-        m.status.text = "Contraseña configurada para esta sesión."
+        SetStatus("Contraseña configurada para esta sesión.")
     else if field = "m3u"
         address = value.Trim()
         if not CmtvIsWebUrl(address)
-            m.status.text = "Introduce una URL HTTP o HTTPS válida."
+            SetStatus("Introduce una URL HTTP o HTTPS válida.")
             return
         end if
         ConfirmConnection(address, false)
@@ -99,11 +132,11 @@ end sub
 
 sub LoadXtream()
     if m.credentials.server = "" or m.credentials.username = "" or m.credentials.password = ""
-        m.status.text = "Completa servidor, usuario y contraseña antes de cargar Xtream."
+        SetStatus("Completa servidor, usuario y contraseña antes de cargar Xtream.")
         return
     end if
     if Len(m.credentials.username) > 256 or Len(m.credentials.password) > 256
-        m.status.text = "El usuario o la contraseña supera el tamaño admitido."
+        SetStatus("El usuario o la contraseña supera el tamaño admitido.")
         return
     end if
     ConfirmConnection(m.credentials.server, true)
@@ -141,9 +174,10 @@ end sub
 sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     if m.task <> invalid then return
     m.catalog = []
-    m.visibleEntries = []
+    m.visibleRows = []
     m.channels.content = CreateObject("roSGNode", "ContentNode")
-    m.status.text = "Cargando lista…"
+    UpdateFeature(invalid)
+    SetStatus("Cargando lista…")
 
     task = CreateObject("roSGNode", "PlaylistTask")
     task.address = address
@@ -165,8 +199,9 @@ sub OnPlaylist(event as object)
     m.task = invalid
     if result.status = "ok"
         m.catalog = result.entries
+        m.settingsPanel.visible = false
         ShowCatalog("")
-        if result.limited then m.status.text = "Se cargaron " + m.catalog.Count().ToStr() + " entradas. La lista supera el límite de lectura."
+        if result.limited then SetStatus("Se cargaron " + m.catalog.Count().ToStr() + " entradas. La lista supera el límite de lectura.")
         return
     end if
     messages = {
@@ -177,44 +212,80 @@ sub OnPlaylist(event as object)
         invalid: "El servidor no devolvió una lista M3U o HLS válida."
         tooLarge: "La lista supera el límite de lectura. Solicita a tu proveedor una lista más pequeña."
     }
-    m.status.text = messages[result.status]
-    m.actions.SetFocus(true)
+    SetStatus(messages[result.status])
+    OpenSettings()
 end sub
 
 sub ShowCatalog(query as string)
-    term = LCase(query.Trim())
+    m.visibleRows = CmtvCatalogRows(m.catalog, query)
     root = CreateObject("roSGNode", "ContentNode")
-    matches = []
-    for each entry in m.catalog
-        if term = "" or Instr(1, LCase(entry.title), term) > 0
-            root.CreateChild("ContentNode").title = entry.title
-            matches.Push(entry)
-        end if
+    total = 0
+    for each category in m.visibleRows
+        row = root.CreateChild("ContentNode")
+        row.title = category.label
+        for each entry in category.entries
+            row.CreateChild("ContentNode").title = entry.title
+            total++
+        end for
     end for
-    m.visibleEntries = matches
     m.channels.content = root
-    if matches.Count() > 0
-        m.status.text = matches.Count().ToStr() + " resultados. Pulsa OK para reproducir."
+    if total > 0
+        m.channels.jumpToRowItem = [0, 0]
+        UpdateFeature(m.visibleRows[0].entries[0])
+        SetStatus(total.ToStr() + " resultados  ·  OK para reproducir  ·  Opciones para configurar")
         m.channels.SetFocus(true)
     else
-        m.status.text = "Sin resultados. Abre Buscar en la lista para cambiar la búsqueda."
-        m.actions.SetFocus(true)
+        UpdateFeature(invalid)
+        SetStatus("Sin resultados. Pulsa Buscar para cambiar el filtro.")
+        m.searchButton.SetFocus(true)
+    end if
+end sub
+
+sub UpdateFeature(entry as dynamic)
+    m.featured = entry
+    if entry = invalid
+        m.heroCategory.text = ""
+        m.heroTitle.text = "Tu lista IPTV"
+        m.primaryButton.text = "Configurar IPTV"
+    else
+        m.heroCategory.text = entry.group
+        m.heroTitle.text = entry.title
+        m.primaryButton.text = "Reproducir"
     end if
 end sub
 
 sub ClearSession()
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
-    m.visibleEntries = []
+    m.visibleRows = []
     m.channels.content = CreateObject("roSGNode", "ContentNode")
-    m.status.text = "Sesión borrada."
+    UpdateFeature(invalid)
+    SetStatus("Sesión borrada.")
     m.actions.SetFocus(true)
 end sub
 
+function CatalogEntry(position as object) as dynamic
+    if position.Count() <> 2 then return invalid
+    row = position[0]
+    column = position[1]
+    if row < 0 or row >= m.visibleRows.Count() then return invalid
+    entries = m.visibleRows[row].entries
+    if column < 0 or column >= entries.Count() then return invalid
+    return entries[column]
+end function
+
+sub OnChannelFocused(event as object)
+    entry = CatalogEntry(event.GetData())
+    if entry <> invalid then UpdateFeature(entry)
+end sub
+
 sub OnChannel(event as object)
-    index = event.GetData()
-    if m.playing or index < 0 or index >= m.visibleEntries.Count() then return
-    entry = m.visibleEntries[index]
+    entry = CatalogEntry(event.GetData())
+    if entry <> invalid then PlayEntry(entry)
+end sub
+
+sub PlayEntry(entry as object)
+    if m.playing then return
     content = CreateObject("roSGNode", "ContentNode")
     content.url = entry.url
     content.streamFormat = entry.format
@@ -243,7 +314,7 @@ sub StopPlayback(message as string)
     m.player.content = invalid
     m.player.visible = false
     m.browser.visible = true
-    m.status.text = message
+    SetStatus(message)
     m.channels.SetFocus(true)
 end sub
 
@@ -257,11 +328,33 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return false
     end if
 
-    if key = "right" and m.actions.HasFocus() and m.visibleEntries.Count() > 0
+    if m.settingsPanel.visible
+        if key <> "back" then return false
+        m.settingsPanel.visible = false
+        m.settingsButton.SetFocus(true)
+        return true
+    end if
+
+    if key = "options"
+        OpenSettings()
+        return true
+    else if key = "back" and m.channels.HasFocus()
+        m.settingsButton.SetFocus(true)
+        return true
+    else if key = "up" and m.primaryButton.HasFocus()
+        m.settingsButton.SetFocus(true)
+        return true
+    else if key = "down" and (m.settingsButton.HasFocus() or m.searchButton.HasFocus())
+        m.primaryButton.SetFocus(true)
+        return true
+    else if key = "down" and m.primaryButton.HasFocus() and m.visibleRows.Count() > 0
         m.channels.SetFocus(true)
         return true
-    else if key = "left" and m.channels.HasFocus()
-        m.actions.SetFocus(true)
+    else if key = "right" and m.settingsButton.HasFocus()
+        m.searchButton.SetFocus(true)
+        return true
+    else if key = "left" and m.searchButton.HasFocus()
+        m.settingsButton.SetFocus(true)
         return true
     end if
     return false

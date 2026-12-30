@@ -39,18 +39,26 @@ function CmtvStreamFormat(address as string) as string
     return ""
 end function
 
-function CmtvPlaylistTitle(line as string) as string
+function CmtvPlaylistMetadata(line as string) as object
     inQuotes = false
     for index = 1 to Len(line)
         character = Mid(line, index, 1)
         if character = Chr(34) then inQuotes = not inQuotes
         if character = "," and not inQuotes
             title = Mid(line, index + 1).Trim()
-            if Instr(1, title, "://") > 0 then return ""
-            return Left(title, 160)
+            if Instr(1, title, "://") > 0 then title = ""
+            group = "Canales"
+            quote = Chr(34)
+            attribute = CreateObject("roRegex", "[ \t]group-title=" + quote + "([^" + quote + "]*)" + quote, "i")
+            match = attribute.Match(Left(line, index - 1))
+            if match.Count() > 1
+                name = match[1].Trim()
+                if name <> "" and Instr(1, name, "://") = 0 then group = Left(name, 80)
+            end if
+            return { title: Left(title, 160), group: group }
         end if
     end for
-    return ""
+    return { title: "", group: "Canales" }
 end function
 
 function CmtvParsePlaylist(body as string, address as string, allowHttp as boolean, limit as integer) as object
@@ -64,7 +72,7 @@ function CmtvParsePlaylist(body as string, address as string, allowHttp as boole
     cursor = 1
     headerSeen = false
     entries = []
-    title = ""
+    metadata = invalid
     for lineNumber = 1 to 30000
         if cursor > bodySize then exit for
         separator = Instr(cursor, body, newline)
@@ -75,7 +83,7 @@ function CmtvParsePlaylist(body as string, address as string, allowHttp as boole
 
         if lineSize > 4096
             if not headerSeen then return { status: "invalid", entries: [] }
-            title = ""
+            metadata = invalid
         else if lineSize > 0
             line = Mid(body, start, lineSize).Trim()
             if not headerSeen
@@ -85,19 +93,21 @@ function CmtvParsePlaylist(body as string, address as string, allowHttp as boole
                     headerSeen = true
                 end if
             else if hls.IsMatch(line)
-                return { status: "ok", entries: [{ title: "Reproducir HLS", url: address, format: "hls" }], limited: false }
+                entry = { title: "Reproducir HLS", group: "Canales", url: address, format: "hls" }
+                return { status: "ok", entries: [entry], limited: false }
             else if Left(UCase(line), 8) = "#EXTINF:"
-                title = CmtvPlaylistTitle(line)
+                metadata = CmtvPlaylistMetadata(line)
             else if line <> "" and Left(line, 1) <> "#"
                 if CmtvIsWebUrl(line) and (allowHttp or CmtvIsSecureUrl(line))
                     format = CmtvStreamFormat(line)
                     if format <> ""
                         if entries.Count() >= limit then return { status: "ok", entries: entries, limited: true }
-                        if title = "" then title = "Canal " + (entries.Count() + 1).ToStr()
-                        entries.Push({ title: title, url: line, format: format })
+                        if metadata = invalid then metadata = { title: "", group: "Canales" }
+                        if metadata.title = "" then metadata.title = "Canal " + (entries.Count() + 1).ToStr()
+                        entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format })
                     end if
                 end if
-                title = ""
+                metadata = invalid
             end if
         end if
     end for
@@ -106,4 +116,23 @@ function CmtvParsePlaylist(body as string, address as string, allowHttp as boole
     if not headerSeen then return { status: "invalid", entries: [] }
     if entries.Count() = 0 then return { status: "empty", entries: [] }
     return { status: "ok", entries: entries, limited: cursor <= bodySize }
+end function
+
+function CmtvCatalogRows(catalog as object, query as string) as object
+    term = LCase(query.Trim())
+    rows = []
+    indexes = {}
+    for each entry in catalog
+        key = LCase(entry.group)
+        if term = "" or Instr(1, LCase(entry.title), term) > 0 or Instr(1, key, term) > 0
+            index = indexes.Lookup(key)
+            if index = invalid
+                index = rows.Count()
+                indexes[key] = index
+                rows.Push({ label: entry.group, entries: [] })
+            end if
+            rows[index].entries.Push(entry)
+        end if
+    end for
+    return rows
 end function
