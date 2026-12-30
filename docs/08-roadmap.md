@@ -2,6 +2,14 @@
 
 No iniciar todas las fases a la vez. Cada fila es un entregable verificable y puede dividirse en PR pequeños. P0 es preparación de fase 1, no una fase comercial adicional. Las tareas con dependencia explícita pueden paralelizarse si no comparten migraciones o contratos. El orden de implementación recomendado es vertical: una película sintética reproducible antes de incorporar IPTV, luego controles de acceso y operación completa. No abrir producción hasta criterios de salida de fase 1 y licencias.
 
+## Prioridad temporal
+
+| ID | Depende | Entregable | Aceptación |
+|---|---|---|---|
+| ROKU-01 | P0-01, P0-04 | Reproductor de desarrollo independiente para una lista autorizada mediante Xtream o URL M3U/HLS | ZIP, pruebas del parser, navegación y reproducción verificadas en Roku físico |
+
+ROKU-01 adelanta una prueba del cliente externo por decisión del propietario. Después se retoma el roadmap y se conservan las dependencias de F1-10, F1-12 y F3-01.
+
 ## P0 — Fundaciones
 | ID | Depende | Tareas y subtareas | Aceptación / evidencia |
 |---|---|---|---|

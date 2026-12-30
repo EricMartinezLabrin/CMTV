@@ -1,0 +1,53 @@
+sub Main()
+    newline = Chr(10)
+
+    Check("Xtream SSL by default", CmtvXtreamBase("provider.example.invalid:8443/") = "https://provider.example.invalid:8443")
+    Check("Xtream explicit HTTP", CmtvXtreamBase("http://provider.example.invalid:8080") = "http://provider.example.invalid:8080")
+    Check("Xtream rejects embedded userinfo", CmtvXtreamBase("https://user:pass@provider.example.invalid") = "")
+    Check("Xtream rejects password-bearing links", CmtvXtreamBase("https://provider.example.invalid/get.php?password=placeholder") = "")
+    Check("Xtream uses M3U Plus HLS", CmtvXtreamPlaylistUrl("https://provider.example.invalid", "test%2Buser", "test%26pass") = "https://provider.example.invalid/get.php?username=test%2Buser&password=test%26pass&type=m3u_plus&output=m3u8")
+    Check("URL rejects file scheme", not CmtvIsWebUrl("file:///private/list.m3u"))
+    Check("URL rejects embedded credentials", not CmtvIsWebUrl("https://user:pass@provider.example.invalid/live.m3u8"))
+    Check("URL rejects backslash", not CmtvIsWebUrl("https://provider.example.invalid/a" + Chr(92) + "b.m3u"))
+    Check("URL accepts signed query", CmtvIsWebUrl("https://provider.example.invalid/live.m3u8?k=a%26b"))
+    Check("URL accepts IPv6", CmtvIsWebUrl("https://[2001:db8::1]:8443/live.m3u8"))
+
+    catalog = "#EXTM3U" + newline
+    catalog += "#EXTINF:-1 tvg-name=" + Chr(34) + "Prueba, uno" + Chr(34) + ",Canal, uno" + newline
+    catalog += "https://provider.example.invalid/live/A.M3U8?token=fixture" + newline
+    catalog += "#EXTINF:-1,Clip" + newline
+    catalog += "https://provider.example.invalid/lab/clip.mp4" + newline
+    catalog += "#EXTINF:-1,Canal sin HLS" + newline
+    catalog += "https://provider.example.invalid/live/a.ts" + newline
+    catalog += "#EXTINF:-1,Canal sin TLS" + newline
+    catalog += "http://provider.example.invalid/live/b.m3u8" + newline
+
+    result = CmtvParsePlaylist(catalog, "https://provider.example.invalid/list.m3u", false, 100)
+    Check("M3U parses supported entries", result.status = "ok" and result.entries.Count() = 2)
+    Check("M3U separates quoted attributes and title", result.entries[0].title = "Canal, uno")
+    Check("M3U maps supported formats", result.entries[0].format = "hls" and result.entries[1].format = "mp4")
+    result = CmtvParsePlaylist(catalog, "http://provider.example.invalid/list.m3u", true, 100)
+    Check("HTTP requires caller authorization", result.entries.Count() = 3)
+    result = CmtvParsePlaylist(catalog, "https://provider.example.invalid/list.m3u", false, 1)
+    Check("Catalog enforces entry limit", result.entries.Count() = 1 and result.limited)
+
+    hlsAddress = "https://provider.example.invalid/index.m3u8"
+    hls = "#EXTM3U" + newline + "#EXT-X-TARGETDURATION:4" + newline + "#EXTINF:4," + newline + "part.ts" + newline
+    result = CmtvParsePlaylist(hls, hlsAddress, false, 100)
+    Check("Direct HLS keeps playlist instead of segments", result.entries.Count() = 1 and result.entries[0].url = hlsAddress)
+    Check("Empty response is invalid", CmtvParsePlaylist("", hlsAddress, false, 100).status = "invalid")
+    Check("HTML response is invalid", CmtvParsePlaylist("<html>Denied</html>", hlsAddress, false, 100).status = "invalid")
+    Check("Malformed header is invalid", CmtvParsePlaylist("#EXTM3UX", hlsAddress, false, 100).status = "invalid")
+    Check("Empty catalog differs from invalid response", CmtvParsePlaylist("#EXTM3U", hlsAddress, false, 100).status = "empty")
+    Check("Catalog enforces line limit", CmtvParsePlaylist("#EXTM3U" + String(30001, newline), hlsAddress, false, 100).status = "tooLarge")
+    windowsList = "﻿#EXTM3U" + Chr(13) + newline + "https://provider.example.invalid/a.m3u8"
+    Check("Catalog accepts BOM and CRLF", CmtvParsePlaylist(windowsList, hlsAddress, false, 100).entries.Count() = 1)
+    print "CMTV playlist tests passed"
+end sub
+
+sub Check(label as string, passed as boolean)
+    if not passed
+        print "FAIL: " + label
+        stop
+    end if
+end sub
