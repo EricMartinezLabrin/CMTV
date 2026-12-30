@@ -6,7 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| ROKU-01 | En progreso | Reproductor IPTV verificado y catálogo de TV incorporado | CI de interfaz y prueba en Roku físico pendientes |
+| ROKU-01 | Bloqueada | ZIP 0.1.2, pruebas locales y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52655744455) | Prueba en Roku físico con fuente autorizada pendiente |
 
 ## P0-01
 
@@ -46,5 +46,7 @@ Alcance en `apps/roku`: ZIP de desarrollo, acceso directo Xtream mediante lista 
 - El ZIP se genera en `apps/roku/dist/cmtv-iptv-roku.zip`. El [README de Roku](apps/roku/README.md) explica el sideload y la prueba con una fuente autorizada. Queda pendiente verificar la carga, reproducción y navegación con el proveedor en el Roku del propietario.
 
 - El reproductor inicial de `2a133e1` pasó CI en el [PR #4](https://github.com/EricMartinezLabrin/CMTV/pull/4). Por prioridad del propietario, la misma edición añade un destacado con fondo original, carruseles de tarjetas por categoría y búsqueda sin agregar funcionalidades comerciales.
+
+- La interfaz de TV en `498dcc4` pasó lint, las pruebas BrightScript de agrupación y búsqueda, build, validación del ZIP 0.1.2 y la [CI del PR #4](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52655744455). Pendiente confirmar carga, navegación con el control remoto, reproducción y retorno al catálogo en el equipo físico.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
