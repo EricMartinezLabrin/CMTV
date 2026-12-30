@@ -3,7 +3,7 @@ sub OnContent()
     if entry = invalid then return
     label = m.top.FindNode("channelTitle")
     label.text = entry.title
-    palette = ["0x142e3fff", "0x25304aff", "0x1b3b3bff", "0x312b45ff"]
+    palette = ["0x17382dff", "0x232825ff", "0x2b3530ff", "0x3c2126ff"]
     surface = m.top.FindNode("surface")
     surface.color = palette[m.top.rowIndex mod palette.Count()]
 end sub
@@ -11,8 +11,8 @@ end sub
 sub OnFocus()
     outline = m.top.FindNode("outline")
     if m.top.itemHasFocus
-        outline.color = "0x75e6c5ff"
+        outline.color = "0x64d5aaff"
     else
-        outline.color = "0x25374bff"
+        outline.color = "0x3d4a42ff"
     end if
 end sub

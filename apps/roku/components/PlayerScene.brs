@@ -70,16 +70,16 @@ sub UpdateLoginControls()
     if m.credentials.server <> "" then m.serverButton.text = "URL del proveedor configurada"
 
     m.loginTitle.text = "Iniciar sesión"
-    m.loginButton.translation = [315, 360]
+    m.loginButton.translation = [0, 360]
     m.externalButton.text = "Usar proveedor externo"
-    m.externalButton.translation = [315, 425]
-    m.m3uButton.translation = [315, 481]
+    m.externalButton.translation = [0, 425]
+    m.m3uButton.translation = [236, 481]
     if m.externalMode
         m.loginTitle.text = "Acceso IPTV"
-        m.loginButton.translation = [315, 411]
+        m.loginButton.translation = [0, 411]
         m.externalButton.text = "Volver a CMTV"
-        m.externalButton.translation = [315, 479]
-        m.m3uButton.translation = [635, 481]
+        m.externalButton.translation = [0, 479]
+        m.m3uButton.translation = [236, 481]
     end if
     m.serverButton.visible = m.externalMode
     m.externalButton.visible = m.externalMode or m.offerExternal

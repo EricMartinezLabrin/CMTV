@@ -1,4 +1,4 @@
-# CMTV Player para Roku
+# Cuentas México TV para Roku
 
 Versión de desarrollo independiente de CMTV. Abre una lista autorizada de un proveedor IPTV mediante Xtream o una URL M3U/HLS. Lee la lista y reproduce directamente desde el dispositivo. La edición de desarrollo se instala por ZIP en un Roku físico.
 
@@ -6,7 +6,7 @@ Versión de desarrollo independiente de CMTV. Abre una lista autorizada de un pr
 
 1. Activa el modo desarrollador en el Roku. En la misma red, abre en el navegador la dirección que muestra el dispositivo e inicia sesión en su instalador. [Guía oficial de Roku](https://developer.roku.com/dev/docs/developer-setup)
 2. En **Development Application Installer**, carga `cmtv-iptv-roku.zip` y selecciona **Install**.
-3. **CMTV Player** abre en el formulario de inicio de sesión. Esta versión de desarrollo aún carece de API de autenticación de cuentas CMTV. **Iniciar sesión** muestra esa condición y habilita **Usar proveedor externo**. Elige esa opción e introduce por separado el usuario, la contraseña y la URL base del proveedor Xtream, con el puerto indicado. Selecciona **Iniciar sesión**. Para una URL de lista completa, usa **Abrir URL M3U/HLS**.
+3. **Cuentas México TV** abre en el formulario de inicio de sesión. Esta versión de desarrollo aún carece de API de autenticación de cuentas CMTV. **Iniciar sesión** muestra esa condición y habilita **Usar proveedor externo**. Elige esa opción e introduce por separado el usuario, la contraseña y la URL base del proveedor Xtream, con el puerto indicado. Selecciona **Iniciar sesión**. Para una URL de lista completa, usa **Abrir URL M3U/HLS**.
 4. Usa izquierda y derecha para recorrer una fila y arriba o abajo para cambiar de categoría. La vista destacada se actualiza con el canal enfocado. Pulsa **OK** para reproducir y **Atrás** para detener y volver al catálogo.
 5. **Buscar** filtra por canal o categoría. **Opciones** abre el formulario del proveedor desde el catálogo. Durante una carga, **Atrás** cancela y permite reintentar. La escena recupera el formulario si la descarga se agota o el Task no devuelve un resultado.
 
@@ -31,6 +31,6 @@ pnpm --filter @cmtv/roku build
 
 El ZIP queda en `apps/roku/dist/cmtv-iptv-roku.zip`. El simulador prueba el parser, el perfil Xtream, los formatos y la agrupación y búsqueda de canales. La validación física requiere instalar el ZIP, cargar tu lista, recorrer dos filas, buscar un canal, reproducir y volver con **Atrás**. Para una prueba sin proveedor, sirve el HLS sintético del [laboratorio](../../docs/11-requisitos-publicacion.md#fixtures-de-laboratorio) desde un origen en tu red y ábrelo por URL. Registra modelo, versión de Roku OS y el resultado de cada acción.
 
-El fondo original [costa-cmtv.jpg](images/costa-cmtv.jpg) se creó con ImageGen integrado. Las tarjetas se trazan en SceneGraph con nombres y categorías de la lista.
+La pantalla de acceso usa el [logotipo de Cuentas México](images/cuentas-mexico.png) proporcionado por el propietario. El encabezado del catálogo retoma su mosaico verde, blanco y rojo. El fondo del catálogo [costa-cmtv.jpg](images/costa-cmtv.jpg) se creó con ImageGen integrado. Las tarjetas se trazan en SceneGraph con nombres y categorías de la lista.
 
 > Use case: photorealistic-natural. Asset: 16:9 background for the CMTV television app home screen. Wide cinematic photograph of a rugged coast at blue hour, with deep navy sea, an atmospheric teal band near the horizon, and a prominent dark cliff on the far right. The left half is deep, nearly solid midnight blue with soft low-contrast texture so white overlay text will be easy to read. Keep the brightest details in the upper right and the bottom dark. Sophisticated, restrained grading, realistic photography, no people, no text, no graphics, no logos, no watermarks.
