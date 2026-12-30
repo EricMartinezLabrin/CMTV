@@ -3,7 +3,7 @@
 | Tarea | Estado | Evidencia | Bloqueante |
 |---|---|---|---|
 | P0-01 | Completada | Clon limpio verificado y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) en el [PR #1](https://github.com/EricMartinezLabrin/CMTV/pull/1) | — |
-| P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
+| P0-02 | Bloqueada | Inventario local, prueba corta de HDD y tiempos TCP hacia OVH | OVH rechaza la clave pública disponible para el usuario indicado. Faltan inventario remoto, red sostenida y QSV. |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 
@@ -16,11 +16,18 @@
 - `actionlint` 1.7.12 validó el workflow sin errores. El runner Ubuntu 24.04 de [CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) verificó la instalación congelada, lint, typecheck, Vitest y build en el PR #1.
 - P0-01 solo incorpora herramientas y documentación. Las migraciones, el contrato OpenAPI y las pruebas de Roku corresponden a las tareas que introduzcan esos cambios.
 
+## P0-02
+
+El alcance incluye inventariar ambos nodos, medir el entorno de laboratorio y documentar la colocación de los planos de control y medios. La dependencia P0-01 está satisfecha. La aceptación requiere resultados de los nodos reales y límites comprobados.
+
+- El 30 de diciembre de 2026 UTC se registraron el SO, CPU, memoria, almacenamiento, GPU y ruta de red locales. La muestra de 32 MiB dio 72,8 MiB/s de escritura y 89,4 MiB/s de lectura secuencial directa. Los resultados y los límites de la muestra están en [infraestructura](docs/07-infraestructura.md#inventario-de-p0-02).
+- Tres conexiones al puerto SSH de OVH tardaron entre 75,3 y 82,7 ms en establecerse. El VPS rechazó la clave pública que se ofreció para el usuario indicado por el propietario. Quedan pendientes el inventario de OVH, la prueba de caudal y CGNAT, SMART y la codificación QSV/CPU. El ADR 020 recoge una colocación provisional.
+
 ## P0-03
 
 El alcance incluye Compose de desarrollo, Prisma en `packages/db`, migraciones revisadas, seed sintético, pruebas de integración y su ejecución en CI. La aceptación exige aplicar las migraciones desde cero y sobre un snapshot sintético, con aislamiento de las bases y sin credenciales versionadas.
 
-- P0-01 quedó completada en `c2fd396`. P0-02 conserva su estado pendiente hasta recibir los datos de acceso.
+- P0-01 quedó completada en `c2fd396`.
 - ADR 017 registra PostgreSQL 18.7, Redis 8.2.13 y Prisma 7.10.1. Las migraciones `20261229000100_init` y `20261229000200_integrity` materializan el modelo original y añaden integridad y fechas UTC.
 - El 29 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, Vitest (12 pruebas unitarias) y build. Prisma validó el esquema y `migrate diff` confirmó que coincide con la base migrada.
 - Una instancia temporal PostgreSQL 18.7 pasó las dos aplicaciones de migraciones y del seed, la restauración y actualización del snapshot y las siete pruebas de integración. El snapshot conservó el importe de unidades menores superior a `Number.MAX_SAFE_INTEGER` y la fecha UTC. La instancia se ejecutó fuera de Docker porque la sesión no tiene acceso a su socket local.
