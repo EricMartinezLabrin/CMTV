@@ -5,6 +5,7 @@
 | P0-01 | Completada | Clon limpio verificado y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) en el [PR #1](https://github.com/EricMartinezLabrin/CMTV/pull/1) | — |
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
+| P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 
 ## P0-01
 
@@ -25,5 +26,15 @@ El alcance incluye Compose de desarrollo, Prisma en `packages/db`, migraciones r
 - Una instancia temporal PostgreSQL 18.7 pasó las dos aplicaciones de migraciones y del seed, la restauración y actualización del snapshot y las siete pruebas de integración. El snapshot conservó el importe de unidades menores superior a `Number.MAX_SAFE_INTEGER` y la fecha UTC. La instancia se ejecutó fuera de Docker porque la sesión no tiene acceso a su socket local.
 
 - La implementación está en `c69ea0a`, rama `p0-03/base-datos`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y `pnpm test:db` con las imágenes de Compose. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608)
+
+## P0-04
+
+El alcance incluye una matriz de derechos, Roku, TMDB y CDN en `docs/11-requisitos-publicacion.md`, flags por canal de distribución en `packages/config` y muestras de laboratorio en `packages/testkit`. La aceptación exige requisitos y bloqueantes trazables, flags restrictivos por defecto y fixtures reproducibles con pruebas. La dependencia P0-01 está satisfecha.
+
+- El 30 de diciembre de 2026 se revisaron los requisitos oficiales. La matriz y ADR 018 documentan la evidencia que aún falta para derechos, certificación, TMDB y CDN comercial. Las aprobaciones externas siguen como condiciones de lanzamiento.
+- Pasaron `pnpm install --frozen-lockfile`, lint, typecheck, Vitest (29 pruebas, 17 de flags) y build. Node cargó el módulo ESM compilado.
+- FFmpeg y FFprobe verificaron el MP4 H.264/AAC estéreo silencioso, la playlist HLS con dos segmentos de cuatro segundos y su decodificación. Se comprobó la correspondencia de canal y las horas UTC del XMLTV. La reproducción en Roku físico corresponde a la fase de implementación del cliente.
+
+- La implementación está en `bcb84ed`, rama `p0-04/politicas-de-publicacion`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y la integración PostgreSQL/Redis. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578)
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="cmtv-lab">
+    <display-name>CMTV Laboratorio</display-name>
+  </channel>
+  <programme start="20261230060000 -0600" stop="20261230063000 -0600" channel="cmtv-lab">
+    <title lang="es">Patrón de laboratorio</title>
+  </programme>
+  <programme start="20261230123000 +0000" stop="20261230130000 +0000" channel="cmtv-lab">
+    <title lang="es">Segunda emisión sintética</title>
+  </programme>
+</tv>

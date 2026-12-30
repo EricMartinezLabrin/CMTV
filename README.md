@@ -18,6 +18,7 @@ Construir una plataforma de streaming e IPTV autorizada, con Roku como primer cl
 10. [Decisiones técnicas y fuentes](docs/10-adr-fuentes.md).
 11. [Esquema Prisma inicial](packages/db/prisma/schema.prisma): núcleo de fase 1; ampliar siguiendo el modelo lógico.
 12. [AGENTS.md](AGENTS.md): reglas de trabajo de Codex.
+13. [Requisitos de publicación y laboratorio](docs/11-requisitos-publicacion.md): evidencia de derechos, políticas por canal, CDN y fixtures.
 
 ## Cómo comenzar
 
