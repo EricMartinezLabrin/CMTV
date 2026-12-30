@@ -31,11 +31,11 @@ sub Main()
     Check("M3U separates quoted attributes and title", result.entries[0].title = "Canal, uno")
     Check("M3U maps supported formats", result.entries[0].format = "hls" and result.entries[1].format = "mp4")
     Check("M3U keeps group names with commas", result.entries[0].group = "Noticias, local")
-    rows = CmtvCatalogRows(result.entries, "")
+    rows = CmtvCatalogRows(result.entries, "", "")
     Check("Catalog builds ordered rows with a default group", rows.Count() = 2 and rows[1].label = "Canales")
-    rows = CmtvCatalogRows(result.entries, "NOTICIAS")
+    rows = CmtvCatalogRows(result.entries, "NOTICIAS", "")
     Check("Search matches category and ignores case", rows.Count() = 1 and rows[0].entries[0].title = "Canal, uno")
-    rows = CmtvCatalogRows(result.entries, "clip")
+    rows = CmtvCatalogRows(result.entries, "clip", "")
     Check("Search also matches titles", rows.Count() = 1 and rows[0].entries[0].format = "mp4")
     result = CmtvParsePlaylist(catalog, "http://provider.example.invalid/list.m3u", true, 100)
     Check("HTTP requires caller authorization", result.entries.Count() = 3)
@@ -54,9 +54,35 @@ sub Main()
     Check("Catalog reaches entries after 30000 lines", CmtvParsePlaylist(lateEntry, hlsAddress, false, 100).entries.Count() = 1)
     windowsList = "﻿#EXTM3U" + Chr(13) + newline + "https://provider.example.invalid/a.m3u8"
     Check("Catalog accepts BOM and CRLF", CmtvParsePlaylist(windowsList, hlsAddress, false, 100).entries.Count() = 1)
+    CheckCatalogSections()
     CheckPlaylistBlocks()
     CheckLoginDraft()
     print "CMTV playlist tests passed"
+end sub
+
+sub CheckCatalogSections()
+    newline = Chr(10)
+    address = "https://provider.example.invalid"
+    group = " group-title=" + Chr(34) + "Estrenos" + Chr(34)
+    catalog = "#EXTM3U" + newline
+    catalog += "#EXTINF:-1" + group + ",Aventura TV" + newline + address + "/live/user/pass/1.m3u8" + newline
+    catalog += "#EXTINF:-1,Otro canal" + newline + address + "/live/user/pass/2.m3u8" + newline
+    catalog += "#EXTINF:-1" + group + ",Aventura película" + newline + address + "/movie/user/pass/3.m3u8" + newline
+    catalog += "#EXTINF:-1" + group + ",Aventura episodio" + newline + address + "/iptv/series/user/pass/4.mp4"
+    parser = CmtvPlaylistParser(address, false, 5)
+    parser.sectionLimits = { tv: 1, movies: 2, series: 2 }
+    Check("Section quota keeps scanning for other content", CmtvFeedPlaylist(parser, catalog) = invalid)
+    result = CmtvFinishPlaylist(parser, false)
+    Check("Section quota preserves later movies and series", result.entries.Count() = 3 and result.limited)
+    Check("Xtream routes classify HLS movies and MP4 episodes", result.entries[0].section = "tv" and result.entries[1].section = "movies" and result.entries[2].section = "series")
+    rows = CmtvCatalogRows(result.entries, "", "movies")
+    Check("Movies tab only shows movies", rows.Count() = 1 and rows[0].entries[0].section = "movies")
+    rows = CmtvCatalogRows(result.entries, "AVENTURA", "")
+    Check("Search spans all sections and separates identical category names", rows.Count() = 3 and rows[2].label = "Series · Estrenos")
+    Check("Search without matches returns no rows", CmtvCatalogRows(result.entries, "sin coincidencias", "").Count() = 0)
+    Check("Routes in query parameters are ignored", CmtvEntrySection(parser, address + "/a.m3u8?redirect=/series/u/p/4", "hls", "Canales") = "tv")
+    Check("Explicit live route wins over group hints", CmtvEntrySection(parser, address + "/live/u/p/a.m3u8", "hls", "Series") = "tv")
+    Check("Generic M3U can identify groups", CmtvEntrySection(parser, address + "/a.m3u8", "hls", "Películas HD") = "movies" and CmtvEntrySection(parser, address + "/b.mp4", "mp4", "Series | Acción") = "series")
 end sub
 
 sub CheckPlaylistBlocks()

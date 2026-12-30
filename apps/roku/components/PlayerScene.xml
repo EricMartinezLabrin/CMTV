@@ -7,6 +7,7 @@
             <Rectangle width="1280" height="720" color="0x101312ff" />
             <Poster width="1280" height="540" loadDisplayMode="scaleToZoom" uri="pkg:/images/costa-cmtv.jpg" />
             <Rectangle translation="[0,380]" width="1280" height="340" color="0x101312f8" />
+            <Rectangle height="93" width="1280" color="0x101312ee" />
             <Group translation="[60,37]">
                 <Rectangle translation="[0,0]" width="6" height="6" color="0x00896bff" />
                 <Rectangle translation="[0,8]" width="6" height="6" color="0x00896bff" />
@@ -18,10 +19,14 @@
                 <Rectangle translation="[16,16]" width="6" height="6" color="0xd71932ff" />
                 <Rectangle translation="[16,24]" width="6" height="6" color="0xd71932ff" />
                 <Rectangle translation="[24,24]" width="6" height="6" color="0xd71932ff" />
-                <Label translation="[46,-4]" width="400" height="38" text="CUENTAS MÉXICO TV" color="0xf5f5f3ff" font="font:MediumBoldSystemFont" />
+                <Label translation="[46,-4]" width="125" height="38" text="CMTV" color="0xf5f5f3ff" font="font:MediumBoldSystemFont" />
             </Group>
-            <Button id="settingsButton" translation="[838,29]" text="Configurar IPTV" minWidth="220" height="46" />
-            <Button id="searchButton" translation="[1066,29]" text="Buscar" minWidth="152" height="46" />
+            <Button id="tvButton" translation="[244,24]" text="TV" minWidth="110" maxWidth="110" height="46" />
+            <Button id="moviesButton" translation="[366,24]" text="Películas" minWidth="155" maxWidth="155" height="46" />
+            <Button id="seriesButton" translation="[533,24]" text="Series" minWidth="130" maxWidth="130" height="46" />
+            <Button id="searchButton" translation="[818,24]" text="Buscar" minWidth="155" maxWidth="155" height="46" />
+            <Button id="settingsButton" translation="[987,24]" text="Configurar IPTV" minWidth="230" maxWidth="230" height="46" />
+            <Rectangle id="activeSection" translation="[244,74]" width="110" height="4" color="0x64d5aaff" />
             <Label id="heroCategory" translation="[60,118]" width="690" height="34" color="0x64d5aaff" font="font:MediumBoldSystemFont" />
             <Label id="heroTitle" translation="[58,155]" width="735" height="118" wrap="true" maxLines="2"
                 color="0xf5f9ffff" font="font:ExtraLargeBoldSystemFont" />

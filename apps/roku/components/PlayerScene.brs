@@ -7,6 +7,12 @@ sub init()
     m.settingsPanel = m.top.FindNode("settingsPanel")
     m.settingsButton = m.top.FindNode("settingsButton")
     m.searchButton = m.top.FindNode("searchButton")
+    m.activeSection = m.top.FindNode("activeSection")
+    m.sections = ["tv", "movies", "series"]
+    m.navigation = [m.top.FindNode("tvButton"), m.top.FindNode("moviesButton"), m.top.FindNode("seriesButton"), m.searchButton, m.settingsButton]
+    m.sectionIndex = 0
+    m.query = ""
+    m.catalogLimited = false
     m.primaryButton = m.top.FindNode("primaryButton")
     m.heroTitle = m.top.FindNode("heroTitle")
     m.heroCategory = m.top.FindNode("heroCategory")
@@ -37,6 +43,9 @@ sub init()
     m.channels.ObserveField("rowItemFocused", "OnChannelFocused")
     m.settingsButton.ObserveField("buttonSelected", "OpenSettings")
     m.searchButton.ObserveField("buttonSelected", "OpenSearch")
+    for index = 0 to m.sections.Count() - 1
+        m.navigation[index].ObserveField("buttonSelected", "OnSectionSelected")
+    end for
     m.primaryButton.ObserveField("buttonSelected", "OnPrimary")
     m.player.ObserveField("state", "OnPlaybackState")
     UpdateFeature(invalid)
@@ -115,11 +124,18 @@ sub SubmitLogin()
 end sub
 
 sub OpenSearch()
-    if m.catalog.Count() = 0
-        SetStatus("Carga una lista para buscar canales.")
-        return
-    end if
-    OpenKeyboard("search", "Buscar canales o categorías", false, "")
+    OpenKeyboard("search", "Buscar en TV, Películas y Series", false, m.query)
+end sub
+
+sub OnSectionSelected(event as object)
+    selected = event.GetRoSGNode().id
+    for index = 0 to m.sections.Count() - 1
+        if m.navigation[index].id = selected
+            m.sectionIndex = index
+            ShowCatalog("")
+            return
+        end if
+    end for
 end sub
 
 sub OnPrimary()
@@ -187,6 +203,7 @@ sub OnKeyboard(event as object)
         ConfirmConnection(address, false)
     else if field = "search"
         ShowCatalog(value)
+        if m.visibleRows.Count() > 0 then m.channels.SetFocus(true)
     end if
     UpdateLoginControls()
 end sub
@@ -282,10 +299,20 @@ sub OnPlaylist(event as object)
     m.task = invalid
     if result.status = "ok"
         m.catalog = result.entries
+        m.catalogLimited = result.limited
+        available = {}
+        for each entry in m.catalog
+            available[entry.section] = true
+        end for
+        for index = 0 to m.sections.Count() - 1
+            if available.DoesExist(m.sections[index])
+                m.sectionIndex = index
+                exit for
+            end if
+        end for
         m.settingsPanel.visible = false
         m.browser.visible = true
         ShowCatalog("")
-        if result.limited then SetStatus("Vista parcial: " + m.catalog.Count().ToStr() + " entradas compatibles.")
         return
     end if
     messages = {
@@ -304,7 +331,17 @@ sub OnPlaylist(event as object)
 end sub
 
 sub ShowCatalog(query as string)
-    m.visibleRows = CmtvCatalogRows(m.catalog, query)
+    m.query = query.Trim()
+    selected = m.navigation[m.sectionIndex]
+    section = m.sections[m.sectionIndex]
+    focus = selected
+    if m.query <> ""
+        section = ""
+        focus = m.searchButton
+    end if
+    m.activeSection.translation = [focus.translation[0], 74]
+    m.activeSection.width = focus.minWidth
+    m.visibleRows = CmtvCatalogRows(m.catalog, m.query, section)
     root = CreateObject("roSGNode", "ContentNode")
     total = 0
     for each category in m.visibleRows
@@ -316,15 +353,31 @@ sub ShowCatalog(query as string)
         end for
     end for
     m.channels.content = root
+    note = ""
+    if m.catalogLimited then note = "  ·  Lista parcial"
     if total > 0
         m.channels.jumpToRowItem = [0, 0]
         UpdateFeature(m.visibleRows[0].entries[0])
-        SetStatus(total.ToStr() + " resultados  ·  OK para reproducir  ·  Opciones para configurar")
-        m.channels.SetFocus(true)
+        if m.query <> "" then m.heroCategory.text = "Búsqueda: " + Left(m.query, 65)
+        SetStatus(total.ToStr() + " resultados  ·  Atrás para volver al menú" + note)
     else
         UpdateFeature(invalid)
-        SetStatus("Sin resultados. Pulsa Buscar para cambiar el filtro.")
+        if m.query = ""
+            m.heroTitle.text = CmtvSectionLabel(section)
+            SetStatus("Sin contenido compatible en esta sección." + note)
+        else
+            m.heroTitle.text = "Sin resultados"
+            SetStatus("Pulsa Buscar para cambiar el texto." + note)
+        end if
+    end if
+    focus.SetFocus(true)
+end sub
+
+sub FocusCatalogMenu()
+    if m.query <> ""
         m.searchButton.SetFocus(true)
+    else
+        m.navigation[m.sectionIndex].SetFocus(true)
     end if
 end sub
 
@@ -440,7 +493,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             if m.catalog.Count() > 0
                 m.settingsPanel.visible = false
                 m.browser.visible = true
-                m.channels.SetFocus(true)
+                FocusCatalogMenu()
                 return true
             end if
         end if
@@ -450,24 +503,29 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options"
         OpenSettings()
         return true
-    else if key = "back" and m.channels.HasFocus()
-        m.settingsButton.SetFocus(true)
+    else if key = "back" and (m.channels.IsInFocusChain() or m.primaryButton.HasFocus())
+        FocusCatalogMenu()
         return true
     else if key = "up" and m.primaryButton.HasFocus()
-        m.settingsButton.SetFocus(true)
-        return true
-    else if key = "down" and (m.settingsButton.HasFocus() or m.searchButton.HasFocus())
-        m.primaryButton.SetFocus(true)
+        FocusCatalogMenu()
         return true
     else if key = "down" and m.primaryButton.HasFocus() and m.visibleRows.Count() > 0
         m.channels.SetFocus(true)
         return true
-    else if key = "right" and m.settingsButton.HasFocus()
-        m.searchButton.SetFocus(true)
-        return true
-    else if key = "left" and m.searchButton.HasFocus()
-        m.settingsButton.SetFocus(true)
-        return true
     end if
+    for index = 0 to m.navigation.Count() - 1
+        if m.navigation[index].HasFocus()
+            if key = "down"
+                m.primaryButton.SetFocus(true)
+            else if key = "left" and index > 0
+                m.navigation[index - 1].SetFocus(true)
+            else if key = "right" and index < m.navigation.Count() - 1
+                m.navigation[index + 1].SetFocus(true)
+            else
+                return false
+            end if
+            return true
+        end if
+    end for
     return false
 end function

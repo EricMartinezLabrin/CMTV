@@ -46,6 +46,19 @@ function CmtvStreamFormat(address as string) as string
     return ""
 end function
 
+function CmtvEntrySection(parser as object, address as string, format as string, group as string) as string
+    route = parser.xtreamRoute.Match(address)
+    if route.Count() > 1
+        kind = LCase(route[1])
+        if kind = "live" then return "tv"
+        if kind = "movie" then return "movies"
+        return "series"
+    end if
+    if parser.seriesGroup.IsMatch(group) then return "series"
+    if parser.movieGroup.IsMatch(group) or format <> "hls" then return "movies"
+    return "tv"
+end function
+
 function CmtvPlaylistMetadata(line as string) as object
     inQuotes = false
     for index = 1 to Len(line)
@@ -74,11 +87,17 @@ function CmtvPlaylistParser(address as string, allowHttp as boolean, limit as in
         allowHttp: allowHttp
         limit: limit
         entries: []
+        sectionLimits: invalid
+        sectionCounts: { tv: 0, movies: 0, series: 0 }
+        limited: false
         metadata: invalid
         headerSeen: false
         lineBreak: CreateObject("roRegex", "\r\n|\r", "")
         header: CreateObject("roRegex", "^#EXTM3U([ \t]|$)", "i")
         hls: CreateObject("roRegex", "^#EXT-X-(STREAM-INF:|TARGETDURATION:|MEDIA-SEQUENCE:|I-FRAME-STREAM-INF:|PART:)", "i")
+        xtreamRoute: CreateObject("roRegex", "^https?://[^/?#]+(?:/[^/?#]+)*/(live|movie|series)/[^/?#]+/[^/?#]+/[^/?#]+([?#]|$)", "i")
+        seriesGroup: CreateObject("roRegex", "^series([ /:|_-]|$)", "i")
+        movieGroup: CreateObject("roRegex", "^(pel[ií]culas|movies|vod)([ /:|_-]|$)", "i")
     }
 end function
 
@@ -107,7 +126,8 @@ function CmtvFeedPlaylist(parser as object, body as string) as dynamic
                     parser.headerSeen = true
                 end if
             else if parser.hls.IsMatch(line)
-                entry = { title: "Reproducir HLS", group: "Canales", url: parser.address, format: "hls" }
+                section = CmtvEntrySection(parser, parser.address, "hls", "Canales")
+                entry = { title: "Reproducir HLS", group: "Canales", url: parser.address, format: "hls", section: section }
                 return { status: "ok", entries: [entry], limited: false }
             else if Left(UCase(line), 8) = "#EXTINF:"
                 parser.metadata = CmtvPlaylistMetadata(line)
@@ -118,8 +138,15 @@ function CmtvFeedPlaylist(parser as object, body as string) as dynamic
                         if parser.entries.Count() >= parser.limit then return CmtvFinishPlaylist(parser, true)
                         metadata = parser.metadata
                         if metadata = invalid then metadata = { title: "", group: "Canales" }
-                        if metadata.title = "" then metadata.title = "Canal " + (parser.entries.Count() + 1).ToStr()
-                        parser.entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format })
+                        section = CmtvEntrySection(parser, line, format, metadata.group)
+                        count = parser.sectionCounts[section]
+                        if parser.sectionLimits <> invalid and count >= parser.sectionLimits[section]
+                            parser.limited = true
+                        else
+                            if metadata.title = "" then metadata.title = "Entrada " + (parser.entries.Count() + 1).ToStr()
+                            parser.entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format, section: section })
+                            parser.sectionCounts[section] = count + 1
+                        end if
                     end if
                 end if
                 parser.metadata = invalid
@@ -133,7 +160,7 @@ function CmtvFinishPlaylist(parser as object, limited as boolean) as object
     if limited and parser.entries.Count() = 0 then return { status: "tooLarge", entries: [] }
     if not parser.headerSeen then return { status: "invalid", entries: [] }
     if parser.entries.Count() = 0 then return { status: "empty", entries: [] }
-    return { status: "ok", entries: parser.entries, limited: limited }
+    return { status: "ok", entries: parser.entries, limited: limited or parser.limited }
 end function
 
 function CmtvPlaylistReader(address as string, allowHttp as boolean, limit as integer) as object
@@ -221,18 +248,31 @@ function CmtvParsePlaylist(body as string, address as string, allowHttp as boole
     return CmtvFinishPlaylist(parser, false)
 end function
 
-function CmtvCatalogRows(catalog as object, query as string) as object
+function CmtvSectionLabel(section as string) as string
+    if section = "tv" then return "TV"
+    if section = "movies" then return "Películas"
+    return "Series"
+end function
+
+function CmtvCatalogRows(catalog as object, query as string, section as string) as object
     term = LCase(query.Trim())
     rows = []
     indexes = {}
     for each entry in catalog
         key = LCase(entry.group)
-        if term = "" or Instr(1, LCase(entry.title), term) > 0 or Instr(1, key, term) > 0
+        matchesSection = section = "" or entry.section = section
+        matchesTerm = term = "" or Instr(1, LCase(entry.title), term) > 0 or Instr(1, key, term) > 0
+        if matchesSection and matchesTerm
+            label = entry.group
+            if section = "" and term <> ""
+                key = entry.section + ":" + key
+                label = CmtvSectionLabel(entry.section) + " · " + label
+            end if
             index = indexes.Lookup(key)
             if index = invalid
                 index = rows.Count()
                 indexes[key] = index
-                rows.Push({ label: entry.group, entries: [] })
+                rows.Push({ label: label, entries: [] })
             end if
             rows[index].entries.Push(entry)
         end if

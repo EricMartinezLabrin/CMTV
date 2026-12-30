@@ -45,6 +45,7 @@ function DownloadPlaylist(transfer as object, address as string, allowHttp as bo
 
     maxBytes = 32 * 1024 * 1024
     reader = CmtvPlaylistReader(address, allowHttp, 2500)
+    reader.parser.sectionLimits = { tv: 1000, movies: 750, series: 750 }
     timer = CreateObject("roTimespan")
     timer.Mark()
     while timer.TotalMilliseconds() < 40000
