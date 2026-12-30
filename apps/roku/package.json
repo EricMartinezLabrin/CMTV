@@ -1,0 +1,14 @@
+{
+  "name": "@cmtv/roku",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "bsc --create-package false --copy-to-staging false",
+    "test": "node --test tests/playlist.test.mjs",
+    "build": "bsc"
+  },
+  "devDependencies": {
+    "brighterscript": "0.73.10",
+    "brs": "0.45.0"
+  }
+}

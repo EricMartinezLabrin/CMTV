@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="PlaylistTask" extends="Task">
+    <interface>
+        <field id="address" type="string" />
+        <field id="userName" type="string" />
+        <field id="password" type="string" />
+        <field id="isXtream" type="boolean" />
+        <field id="allowHttp" type="boolean" />
+        <field id="requestId" type="integer" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/Playlist.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaylistTask.brs" />
+</component>

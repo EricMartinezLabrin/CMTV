@@ -6,6 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
+| ROKU-01 | Bloqueada | ZIP 0.1.7 con lectura por bloques y carga parcial de catálogos grandes | Confirmar carga y reproducción de 0.1.7 en Roku físico |
 
 ## P0-01
 
@@ -36,5 +37,24 @@ El alcance incluye una matriz de derechos, Roku, TMDB y CDN en `docs/11-requisit
 - FFmpeg y FFprobe verificaron el MP4 H.264/AAC estéreo silencioso, la playlist HLS con dos segmentos de cuatro segundos y su decodificación. Se comprobó la correspondencia de canal y las horas UTC del XMLTV. La reproducción en Roku físico corresponde a la fase de implementación del cliente.
 
 - La implementación está en `bcb84ed`, rama `p0-04/politicas-de-publicacion`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y la integración PostgreSQL/Redis. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578)
+
+## ROKU-01
+
+Alcance en `apps/roku`: ZIP de desarrollo, acceso directo Xtream mediante lista M3U con salida HLS, entrada de URL M3U/HLS y catálogo con destacado, carruseles por categoría y búsqueda. Depende de P0-01 y P0-04, ambas completadas. Aceptación: análisis, pruebas del parser, ZIP instalable y prueba de navegación y reproducción en el dispositivo. La distribución comercial sigue sujeta a certificación.
+
+- El 30 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck del workspace, pruebas y build. La suite BrightScript cubre dirección de origen, perfil Xtream, M3U/HLS, formatos compatibles y límites. La validación del ZIP comprobó su integridad, manifiesto y contenido.
+- El ZIP se genera en `apps/roku/dist/cmtv-iptv-roku.zip`. El [README de Roku](apps/roku/README.md) explica el sideload y la prueba con una fuente autorizada. Queda pendiente verificar la carga, reproducción y navegación con el proveedor en el Roku del propietario.
+
+- El reproductor inicial de `2a133e1` pasó CI en el [PR #4](https://github.com/EricMartinezLabrin/CMTV/pull/4). Por prioridad del propietario, la misma edición añade un destacado con fondo original, carruseles de tarjetas por categoría y búsqueda sin agregar funcionalidades comerciales.
+
+- La interfaz de TV en `498dcc4` pasó lint, las pruebas BrightScript de agrupación y búsqueda, build, validación del ZIP 0.1.2 y la [CI del PR #4](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52655744455). Pendiente confirmar carga, navegación con el control remoto, reproducción y retorno al catálogo en el equipo físico.
+
+- El propietario confirmó la instalación en hardware de 0.1.2 y reportó que la carga quedaba en espera. El ZIP 0.1.3 abre en un formulario y ofrece el modo IPTV por separado. El temporizador de la escena, la cancelación y los errores recuperables cubren la ausencia de respuesta del Task. El flujo conserva la política de acceso sin enumeración de cuentas. La autenticación real de CMTV requiere F1-01.
+- Para 0.1.3 pasaron la instalación congelada, lint, typecheck, tests y build. Se verificaron el manifiesto, los controles iniciales y el temporizador del ZIP. Sigue pendiente reproducir una lista real con 0.1.3 en el Roku físico.
+- La versión 0.1.4 incorpora el logotipo autorizado proporcionado por el propietario y la identidad de Cuentas México TV en el formulario y el catálogo.
+- La versión 0.1.5 muestra la URL del proveedor al aceptar el usuario y conserva los datos hasta la acción explícita de borrado o el cierre de la sesión. El simulador ejecutó los callbacks del formulario para probar la conservación de los campos y la alternancia de visibilidad de contraseña. Como la API de CMTV sigue pendiente, la URL aparece localmente en esta edición y el envío al proveedor requiere pulsar **Iniciar sesión**.
+- En Roku físico, el propietario reportó que el diálogo de contraseña de 0.1.5 dejaba de responder al cambiar su visibilidad. La versión 0.1.6 mantiene fijos los botones del diálogo y alterna solo el campo seguro. La prueba de regresión verifica dos alternancias y la aceptación posterior del texto.
+- Con 0.1.6, el Roku físico llegó a la carga de la lista y mostró el error de límite. En 0.1.7 el Task lee la descarga temporal por bloques, elimina el corte de 30.000 líneas y puede devolver las primeras 2500 entradas compatibles. Mantiene límites de descarga y de tiempo. La regresión simula una lista de 9 MiB con lectura de bloques y prueba una entrada que aparece después de 30.000 líneas.
+- La versión 0.1.8 del [PR #4](https://github.com/EricMartinezLabrin/CMTV/pull/4) restaura el nombre **CMTV** y añade al menú del catálogo **TV**, **Películas**, **Series** y **Buscar**. La búsqueda abarca títulos y categorías de las tres secciones. El lector reserva espacio para cada tipo para que un bloque grande de canales no excluya películas y episodios posteriores. Pasaron `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`. Se verificaron la integridad del ZIP, su manifiesto y los cuatro controles. Falta probar la navegación, la búsqueda y la reproducción de esta versión en el Roku físico.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

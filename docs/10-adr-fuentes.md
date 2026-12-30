@@ -39,6 +39,12 @@ Aceptada en P0-04 como implementación de ADR 013. La [matriz de requisitos](11-
 
 La primera beta usa material sintético propio. Los pagos en Roku, el proveedor externo en tienda, los anuncios, TMDB comercial, marca blanca y la CDN comercial dependen de las evidencias descritas en la matriz. La CDN para HLS propio se elige después de validar contrato, presupuesto, origen privado y autorización con caché caliente.
 
+## ADR 019 — Reproductor IPTV privado en Roku
+
+Por prioridad del propietario, ROKU-01 adelanta una edición independiente para validar una lista propia o autorizada en modo desarrollador. El dispositivo se conecta al servidor indicado por el usuario. El perfil Xtream usa `get.php` con salida M3U Plus de HLS y el mismo reproductor admite una URL M3U/HLS. Las credenciales quedan en la sesión local, con confirmación expresa para HTTP. La conectividad, los redirects y los códecs efectivos se comprueban con el proveedor autorizado durante la prueba física.
+
+El ZIP se destina al instalador de desarrollo. La beta distribuida y la tienda conservan las puertas de ADR 018. ROKU-01 tiene una aceptación propia y el plan original se retoma con sus dependencias.
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.

@@ -1,0 +1,9 @@
+{
+  "rootDir": ".",
+  "files": ["manifest", "source/**/*.brs", "components/**/*.xml", "components/**/*.brs", "images/*.jpg", "images/*.png"],
+  "stagingDir": "dist/staging",
+  "outFile": "dist/cmtv-iptv-roku.zip",
+  "createPackage": true,
+  "deploy": false,
+  "sourceMap": false
+}
