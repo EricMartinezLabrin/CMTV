@@ -20,14 +20,22 @@
                 rowLabelOffset="[[0,8]]" rowFocusAnimationStyle="floatingFocus"
                 vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false" />
             <Label id="status" translation="[60,670]" width="1160" height="41" wrap="true" color="0xd6e1eeff" font="font:SmallSystemFont" />
-            <Group id="settingsPanel" visible="false">
-                <Rectangle width="1280" height="720" color="0x070e18ce" />
-                <Rectangle translation="[48,110]" width="520" height="510" color="0x112537ff" />
-                <Label translation="[80,133]" width="445" height="44" text="Configurar IPTV" color="0x75e6c5ff" font="font:MediumBoldSystemFont" />
-                <LabelList id="actions" translation="[80,198]" itemSize="[450,45]" numRows="7" />
-                <Label id="settingsStatus" translation="[84,542]" width="442" height="64" wrap="true" color="0xd6e1eeff" font="font:SmallSystemFont" />
-            </Group>
         </Group>
+        <Group id="settingsPanel">
+            <Rectangle width="1280" height="720" color="0x07121eff" />
+            <Poster width="1280" height="720" loadDisplayMode="scaleToZoom" uri="pkg:/images/costa-cmtv.jpg" />
+            <Rectangle translation="[262,66]" width="756" height="580" color="0x0a1a29f8" />
+            <Label translation="[315,105]" width="650" height="36" text="CMTV  PLAYER" color="0x75e6c5ff" font="font:MediumBoldSystemFont" />
+            <Label id="loginTitle" translation="[315,150]" width="650" height="58" text="Iniciar sesión" font="font:ExtraLargeBoldSystemFont" />
+            <Button id="usernameButton" translation="[315,221]" text="Usuario" minWidth="650" maxWidth="650" height="56" showFocusFootprint="true" />
+            <Button id="passwordButton" translation="[315,284]" text="Contraseña" minWidth="650" maxWidth="650" height="56" showFocusFootprint="true" />
+            <Button id="serverButton" translation="[315,347]" text="URL del proveedor" minWidth="650" maxWidth="650" height="56" showFocusFootprint="true" visible="false" />
+            <Button id="loginButton" translation="[315,360]" text="Iniciar sesión" minWidth="290" height="57" showFocusFootprint="true" />
+            <Button id="externalButton" translation="[315,425]" text="Usar proveedor externo" minWidth="370" height="52" visible="false" />
+            <Button id="m3uButton" translation="[315,481]" text="Abrir URL M3U/HLS" minWidth="330" height="47" visible="false" />
+            <Label id="settingsStatus" translation="[322,541]" width="630" height="74" wrap="true" color="0xd6e1eeff" font="font:SmallSystemFont" />
+        </Group>
+        <Timer id="playlistDeadline" duration="25" repeat="false" />
         <Video id="player" width="1280" height="720" visible="false" />
     </children>
 </component>

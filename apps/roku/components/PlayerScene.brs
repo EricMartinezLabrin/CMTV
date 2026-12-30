@@ -1,6 +1,5 @@
 sub init()
     m.browser = m.top.FindNode("browser")
-    m.actions = m.top.FindNode("actions")
     m.channels = m.top.FindNode("channels")
     m.player = m.top.FindNode("player")
     m.status = m.top.FindNode("status")
@@ -11,6 +10,17 @@ sub init()
     m.primaryButton = m.top.FindNode("primaryButton")
     m.heroTitle = m.top.FindNode("heroTitle")
     m.heroCategory = m.top.FindNode("heroCategory")
+    m.loginTitle = m.top.FindNode("loginTitle")
+    m.usernameButton = m.top.FindNode("usernameButton")
+    m.passwordButton = m.top.FindNode("passwordButton")
+    m.serverButton = m.top.FindNode("serverButton")
+    m.loginButton = m.top.FindNode("loginButton")
+    m.externalButton = m.top.FindNode("externalButton")
+    m.m3uButton = m.top.FindNode("m3uButton")
+    m.deadline = m.top.FindNode("playlistDeadline")
+    m.requestId = 0
+    m.externalMode = false
+    m.offerExternal = false
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
     m.visibleRows = []
@@ -18,13 +28,13 @@ sub init()
     m.playing = false
     m.task = invalid
 
-    actions = CreateObject("roSGNode", "ContentNode")
-    titles = ["Servidor Xtream", "Usuario Xtream", "Contraseña Xtream", "Cargar Xtream", "Abrir URL M3U/HLS", "Borrar sesión"]
-    for each title in titles
-        actions.CreateChild("ContentNode").title = title
-    end for
-    m.actions.content = actions
-    m.actions.ObserveField("itemSelected", "OnAction")
+    m.usernameButton.ObserveField("buttonSelected", "EditUsername")
+    m.passwordButton.ObserveField("buttonSelected", "EditPassword")
+    m.serverButton.ObserveField("buttonSelected", "EditServer")
+    m.loginButton.ObserveField("buttonSelected", "SubmitLogin")
+    m.externalButton.ObserveField("buttonSelected", "SwitchLoginMode")
+    m.m3uButton.ObserveField("buttonSelected", "EditM3u")
+    m.deadline.ObserveField("fire", "OnPlaylistDeadline")
     m.channels.ObserveField("rowItemSelected", "OnChannel")
     m.channels.ObserveField("rowItemFocused", "OnChannelFocused")
     m.settingsButton.ObserveField("buttonSelected", "OpenSettings")
@@ -32,8 +42,7 @@ sub init()
     m.primaryButton.ObserveField("buttonSelected", "OnPrimary")
     m.player.ObserveField("state", "OnPlaybackState")
     UpdateFeature(invalid)
-    m.primaryButton.SetFocus(true)
-    SetStatus("Conecta tu proveedor con Xtream o una URL M3U/HLS.")
+    ShowLogin()
 end sub
 
 sub SetStatus(message as string)
@@ -41,9 +50,86 @@ sub SetStatus(message as string)
     m.settingsStatus.text = message
 end sub
 
-sub OpenSettings()
+sub ShowLogin()
+    m.browser.visible = false
     m.settingsPanel.visible = true
-    m.actions.SetFocus(true)
+    UpdateLoginControls()
+    m.usernameButton.SetFocus(true)
+end sub
+
+sub OpenSettings()
+    if not m.externalMode then SwitchLoginMode() else ShowLogin()
+end sub
+
+sub UpdateLoginControls()
+    m.usernameButton.text = "Usuario"
+    if m.credentials.username <> "" then m.usernameButton.text = "Usuario: " + Left(m.credentials.username, 72)
+    m.passwordButton.text = "Contraseña"
+    if m.credentials.password <> "" then m.passwordButton.text = "Contraseña: ********"
+    m.serverButton.text = "URL del proveedor"
+    if m.credentials.server <> "" then m.serverButton.text = "URL del proveedor configurada"
+
+    m.loginTitle.text = "Iniciar sesión"
+    m.loginButton.translation = [315, 360]
+    m.externalButton.text = "Usar proveedor externo"
+    m.externalButton.translation = [315, 425]
+    m.m3uButton.translation = [315, 481]
+    if m.externalMode
+        m.loginTitle.text = "Acceso IPTV"
+        m.loginButton.translation = [315, 411]
+        m.externalButton.text = "Volver a CMTV"
+        m.externalButton.translation = [315, 479]
+        m.m3uButton.translation = [635, 481]
+    end if
+    m.serverButton.visible = m.externalMode
+    m.externalButton.visible = m.externalMode or m.offerExternal
+    m.m3uButton.visible = m.externalMode
+end sub
+
+sub SwitchLoginMode()
+    if m.task <> invalid then return
+    m.externalMode = not m.externalMode
+    m.offerExternal = false
+    m.credentials = { server: "", username: "", password: "" }
+    m.catalog = []
+    m.visibleRows = []
+    m.channels.content = CreateObject("roSGNode", "ContentNode")
+    UpdateFeature(invalid)
+    SetStatus("")
+    ShowLogin()
+end sub
+
+sub EditUsername()
+    if m.task = invalid then OpenKeyboard("username", "Usuario", false, m.credentials.username)
+end sub
+
+sub EditPassword()
+    if m.task = invalid then OpenKeyboard("password", "Contraseña", true, "")
+end sub
+
+sub EditServer()
+    if m.task = invalid and m.externalMode then OpenKeyboard("server", "URL del proveedor Xtream", false, m.credentials.server)
+end sub
+
+sub EditM3u()
+    if m.task = invalid and m.externalMode then OpenKeyboard("m3u", "URL M3U o HLS", true, "")
+end sub
+
+sub SubmitLogin()
+    if m.task <> invalid then return
+    if m.credentials.username = "" or m.credentials.password = ""
+        SetStatus("Escribe tu usuario y contraseña.")
+        return
+    end if
+    if not m.externalMode
+        m.credentials.password = ""
+        m.offerExternal = true
+        UpdateLoginControls()
+        SetStatus("El acceso a cuentas CMTV aún no está disponible en esta versión.")
+        m.externalButton.SetFocus(true)
+        return
+    end if
+    LoadXtream()
 end sub
 
 sub OpenSearch()
@@ -59,24 +145,6 @@ sub OnPrimary()
         OpenSettings()
     else
         PlayEntry(m.featured)
-    end if
-end sub
-
-sub OnAction(event as object)
-    if m.task <> invalid then return
-    action = event.GetData()
-    if action = 0
-        OpenKeyboard("server", "Servidor Xtream", false, m.credentials.server)
-    else if action = 1
-        OpenKeyboard("username", "Usuario Xtream", false, m.credentials.username)
-    else if action = 2
-        OpenKeyboard("password", "Contraseña Xtream", true, "")
-    else if action = 3
-        LoadXtream()
-    else if action = 4
-        OpenKeyboard("m3u", "URL M3U o HLS", true, "")
-    else if action = 5
-        ClearSession()
     end if
 end sub
 
@@ -106,18 +174,19 @@ sub OnKeyboard(event as object)
             SetStatus("Escribe la dirección base del servidor, con su puerto si corresponde.")
             return
         end if
-        if server <> m.credentials.server
-            ClearSession()
-            m.credentials.server = server
+        if m.credentials.server <> "" and server <> m.credentials.server
+            m.credentials.username = ""
+            m.credentials.password = ""
         end if
-        SetStatus("Servidor configurado. Añade el usuario y la contraseña de ese proveedor.")
+        m.credentials.server = server
+        SetStatus("")
     else if field = "username"
         if value.Trim() <> m.credentials.username then m.credentials.password = ""
         m.credentials.username = value.Trim()
-        SetStatus("Usuario configurado.")
+        SetStatus("")
     else if field = "password"
         m.credentials.password = value
-        SetStatus("Contraseña configurada para esta sesión.")
+        SetStatus("")
     else if field = "m3u"
         address = value.Trim()
         if not CmtvIsWebUrl(address)
@@ -128,6 +197,7 @@ sub OnKeyboard(event as object)
     else if field = "search"
         ShowCatalog(value)
     end if
+    UpdateLoginControls()
 end sub
 
 sub LoadXtream()
@@ -180,6 +250,8 @@ sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     SetStatus("Cargando lista…")
 
     task = CreateObject("roSGNode", "PlaylistTask")
+    m.requestId++
+    task.requestId = m.requestId
     task.address = address
     task.isXtream = isXtream
     task.allowHttp = allowHttp
@@ -191,29 +263,54 @@ sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     end if
     task.ObserveField("result", "OnPlaylist")
     m.task = task
+    m.deadline.control = "start"
     task.control = "run"
 end sub
 
+sub OnPlaylistDeadline()
+    if m.task = invalid then return
+    CancelPlaylist()
+    SetStatus("No se recibió respuesta de la lista. Puedes reintentar.")
+    m.loginButton.SetFocus(true)
+end sub
+
+sub CancelPlaylist()
+    m.deadline.control = "stop"
+    task = m.task
+    m.task = invalid
+    if task <> invalid
+        task.UnobserveField("result")
+        task.control = "stop"
+    end if
+end sub
+
 sub OnPlaylist(event as object)
+    if m.task = invalid then return
+    if event.GetRoSGNode().requestId <> m.task.requestId then return
     result = event.GetData()
+    m.deadline.control = "stop"
     m.task = invalid
     if result.status = "ok"
         m.catalog = result.entries
         m.settingsPanel.visible = false
+        m.browser.visible = true
         ShowCatalog("")
         if result.limited then SetStatus("Se cargaron " + m.catalog.Count().ToStr() + " entradas. La lista supera el límite de lectura.")
         return
     end if
     messages = {
         denied: "El proveedor rechazó el acceso. Comprueba tus datos."
+        endpoint: "El servidor no ofrece esta ruta de lista. Revisa la URL base o usa Abrir URL M3U/HLS."
         network: "No se pudo abrir la lista. Comprueba el servidor y la conexión."
         timeout: "El servidor tardó demasiado. Puedes volver a cargar la lista."
         empty: "La lista no contiene entradas HLS, MP4 o MKV compatibles."
         invalid: "El servidor no devolvió una lista M3U o HLS válida."
         tooLarge: "La lista supera el límite de lectura. Solicita a tu proveedor una lista más pequeña."
     }
-    SetStatus(messages[result.status])
-    OpenSettings()
+    message = messages.Lookup(result.status)
+    if message = invalid then message = "No se pudo procesar la lista. Puedes reintentar."
+    SetStatus(message)
+    ShowLogin()
 end sub
 
 sub ShowCatalog(query as string)
@@ -254,15 +351,25 @@ sub UpdateFeature(entry as dynamic)
     end if
 end sub
 
-sub ClearSession()
-    m.credentials = { server: "", username: "", password: "" }
-    m.catalog = []
-    m.visibleRows = []
-    m.channels.content = CreateObject("roSGNode", "ContentNode")
-    UpdateFeature(invalid)
-    SetStatus("Sesión borrada.")
-    m.actions.SetFocus(true)
-end sub
+function MoveLoginFocus(key as string) as boolean
+    if key <> "up" and key <> "down" and key <> "left" and key <> "right" then return false
+    controls = [m.usernameButton, m.passwordButton]
+    if m.serverButton.visible then controls.Push(m.serverButton)
+    controls.Push(m.loginButton)
+    if m.externalButton.visible then controls.Push(m.externalButton)
+    if m.m3uButton.visible then controls.Push(m.m3uButton)
+
+    direction = 1
+    if key = "up" or key = "left" then direction = -1
+    for index = 0 to controls.Count() - 1
+        if controls[index].HasFocus()
+            nextIndex = index + direction
+            if nextIndex >= 0 and nextIndex < controls.Count() then controls[nextIndex].SetFocus(true)
+            return true
+        end if
+    end for
+    return false
+end function
 
 function CatalogEntry(position as object) as dynamic
     if position.Count() <> 2 then return invalid
@@ -329,10 +436,25 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if m.settingsPanel.visible
-        if key <> "back" then return false
-        m.settingsPanel.visible = false
-        m.settingsButton.SetFocus(true)
-        return true
+        if key = "back"
+            if m.task <> invalid
+                CancelPlaylist()
+                SetStatus("Carga cancelada. Puedes reintentar.")
+                m.loginButton.SetFocus(true)
+                return true
+            end if
+            if m.catalog.Count() > 0
+                m.settingsPanel.visible = false
+                m.browser.visible = true
+                m.channels.SetFocus(true)
+                return true
+            end if
+            if m.externalMode
+                SwitchLoginMode()
+                return true
+            end if
+        end if
+        return MoveLoginFocus(key)
     end if
 
     if key = "options"

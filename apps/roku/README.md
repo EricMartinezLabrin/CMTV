@@ -6,9 +6,9 @@ Versión de desarrollo independiente de CMTV. Abre una lista autorizada de un pr
 
 1. Activa el modo desarrollador en el Roku. En la misma red, abre en el navegador la dirección que muestra el dispositivo e inicia sesión en su instalador. [Guía oficial de Roku](https://developer.roku.com/dev/docs/developer-setup)
 2. En **Development Application Installer**, carga `cmtv-iptv-roku.zip` y selecciona **Install**.
-3. Abre **CMTV Player** y selecciona **Configurar IPTV**. Introduce **Servidor Xtream**, **Usuario Xtream** y **Contraseña Xtream**. Escribe la dirección base con el puerto indicado por tu proveedor y selecciona **Cargar Xtream**. Para una URL completa, usa **Abrir URL M3U/HLS**.
+3. **CMTV Player** abre en el formulario de inicio de sesión. Esta versión de desarrollo aún carece de API de autenticación de cuentas CMTV. **Iniciar sesión** muestra esa condición y habilita **Usar proveedor externo**. Elige esa opción e introduce por separado el usuario, la contraseña y la URL base del proveedor Xtream, con el puerto indicado. Selecciona **Iniciar sesión**. Para una URL de lista completa, usa **Abrir URL M3U/HLS**.
 4. Usa izquierda y derecha para recorrer una fila y arriba o abajo para cambiar de categoría. La vista destacada se actualiza con el canal enfocado. Pulsa **OK** para reproducir y **Atrás** para detener y volver al catálogo.
-5. **Buscar** filtra por canal o categoría. **Opciones** abre **Configurar IPTV** desde el catálogo. **Borrar sesión** elimina la lista y las credenciales de la app.
+5. **Buscar** filtra por canal o categoría. **Opciones** abre el formulario del proveedor desde el catálogo. Durante una carga, **Atrás** cancela y permite reintentar. La escena recupera el formulario si la descarga se agota o el Task no devuelve un resultado.
 
 Introduce los datos directamente en el televisor. La app los conserva en memoria durante la sesión y pide confirmación antes de usar HTTP. Para HTTPS activa la validación del certificado del servidor. Usa el endpoint canónico de un proveedor autorizado de confianza, ya que el transporte nativo puede seguir redirecciones del proveedor. Los errores presentados por CMTV omiten las URLs y credenciales. Los registros de depuración del dispositivo pueden contener detalles del transporte, por lo que se deben revisar antes de compartir.
 
@@ -16,7 +16,7 @@ Introduce los datos directamente en el televisor. La app los conserva en memoria
 
 - Xtream se limita al perfil `get.php` con `m3u_plus` y salida `m3u8`. La disponibilidad varía por proveedor. [Referencia del perfil compatible](https://github.com/worldofiptvcom/xtream-codes-api/blob/master/docs/utilities/playlists.md)
 - Acepta catálogos M3U con URLs absolutas HLS, MP4 o MKV y manifiestos HLS directos. La reproducción depende del códec, modelo y sistema del Roku. Los enlaces MPEG-TS directos, Stalker y flujos que exigen DRM o headers personalizados quedan fuera de esta edición. [Formatos de Roku](https://developer.roku.com/dev/docs/media)
-- Mantiene una lista durante la sesión y hasta 2500 entradas compatibles. La descarga tiene un límite de 20 segundos y el parser limita el tamaño y la cantidad de líneas.
+- Mantiene una lista durante la sesión y hasta 2500 entradas compatibles. La descarga tiene un límite de 20 segundos y la escena supervisa la operación con un límite de 25 segundos. El parser limita el tamaño y la cantidad de líneas.
 
 ## Compilar y verificar
 

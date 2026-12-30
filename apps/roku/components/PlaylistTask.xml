@@ -6,6 +6,7 @@
         <field id="password" type="string" />
         <field id="isXtream" type="boolean" />
         <field id="allowHttp" type="boolean" />
+        <field id="requestId" type="integer" />
         <field id="result" type="assocarray" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/Playlist.brs" />

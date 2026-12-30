@@ -6,7 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| ROKU-01 | Bloqueada | ZIP 0.1.2, pruebas locales y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52655744455) | Prueba en Roku físico con fuente autorizada pendiente |
+| ROKU-01 | Bloqueada | El propietario instaló 0.1.2 y reportó una carga sin resultado. Corrección en 0.1.3. | Carga y reproducción de 0.1.3 pendientes de confirmar en Roku físico |
 
 ## P0-01
 
@@ -48,5 +48,8 @@ Alcance en `apps/roku`: ZIP de desarrollo, acceso directo Xtream mediante lista 
 - El reproductor inicial de `2a133e1` pasó CI en el [PR #4](https://github.com/EricMartinezLabrin/CMTV/pull/4). Por prioridad del propietario, la misma edición añade un destacado con fondo original, carruseles de tarjetas por categoría y búsqueda sin agregar funcionalidades comerciales.
 
 - La interfaz de TV en `498dcc4` pasó lint, las pruebas BrightScript de agrupación y búsqueda, build, validación del ZIP 0.1.2 y la [CI del PR #4](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52655744455). Pendiente confirmar carga, navegación con el control remoto, reproducción y retorno al catálogo en el equipo físico.
+
+- El propietario confirmó la instalación en hardware de 0.1.2 y reportó que la carga quedaba en espera. El ZIP 0.1.3 abre en un formulario y ofrece el modo IPTV por separado. El temporizador de la escena, la cancelación y los errores recuperables cubren la ausencia de respuesta del Task. El flujo conserva la política de acceso sin enumeración de cuentas. La autenticación real de CMTV requiere F1-01.
+- Para 0.1.3 pasaron la instalación congelada, lint, typecheck, tests y build. Se verificaron el manifiesto, los controles iniciales y el temporizador del ZIP. Sigue pendiente reproducir una lista real con 0.1.3 en el Roku físico.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

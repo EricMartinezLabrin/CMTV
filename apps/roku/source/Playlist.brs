@@ -16,6 +16,13 @@ function CmtvXtreamPlaylistUrl(server as string, encodedUser as string, encodedP
     return server + "/get.php?username=" + encodedUser + "&password=" + encodedPassword + "&type=m3u_plus&output=m3u8"
 end function
 
+function CmtvPlaylistResponseStatus(code as integer) as string
+    if code = 200 then return "ok"
+    if code = 401 or code = 403 then return "denied"
+    if code = 404 then return "endpoint"
+    return "network"
+end function
+
 function CmtvIsWebUrl(address as string) as boolean
     if Len(address) > 4096 then return false
     ' Userinfo and backslashes are excluded to keep the authority unambiguous.
