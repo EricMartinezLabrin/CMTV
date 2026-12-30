@@ -10,17 +10,15 @@ sub init()
     m.primaryButton = m.top.FindNode("primaryButton")
     m.heroTitle = m.top.FindNode("heroTitle")
     m.heroCategory = m.top.FindNode("heroCategory")
-    m.loginTitle = m.top.FindNode("loginTitle")
     m.usernameButton = m.top.FindNode("usernameButton")
     m.passwordButton = m.top.FindNode("passwordButton")
     m.serverButton = m.top.FindNode("serverButton")
     m.loginButton = m.top.FindNode("loginButton")
-    m.externalButton = m.top.FindNode("externalButton")
+    m.clearButton = m.top.FindNode("clearButton")
     m.m3uButton = m.top.FindNode("m3uButton")
     m.deadline = m.top.FindNode("playlistDeadline")
     m.requestId = 0
     m.externalMode = false
-    m.offerExternal = false
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
     m.visibleRows = []
@@ -32,7 +30,7 @@ sub init()
     m.passwordButton.ObserveField("buttonSelected", "EditPassword")
     m.serverButton.ObserveField("buttonSelected", "EditServer")
     m.loginButton.ObserveField("buttonSelected", "SubmitLogin")
-    m.externalButton.ObserveField("buttonSelected", "SwitchLoginMode")
+    m.clearButton.ObserveField("buttonSelected", "ClearLoginDraft")
     m.m3uButton.ObserveField("buttonSelected", "EditM3u")
     m.deadline.ObserveField("fire", "OnPlaylistDeadline")
     m.channels.ObserveField("rowItemSelected", "OnChannel")
@@ -58,7 +56,8 @@ sub ShowLogin()
 end sub
 
 sub OpenSettings()
-    if not m.externalMode then SwitchLoginMode() else ShowLogin()
+    m.externalMode = m.credentials.username <> "" or m.credentials.server <> ""
+    ShowLogin()
 end sub
 
 sub UpdateLoginControls()
@@ -69,27 +68,18 @@ sub UpdateLoginControls()
     m.serverButton.text = "URL del proveedor"
     if m.credentials.server <> "" then m.serverButton.text = "URL del proveedor configurada"
 
-    m.loginTitle.text = "Iniciar sesión"
     m.loginButton.translation = [0, 360]
-    m.externalButton.text = "Usar proveedor externo"
-    m.externalButton.translation = [0, 425]
-    m.m3uButton.translation = [236, 481]
     if m.externalMode
-        m.loginTitle.text = "Acceso IPTV"
         m.loginButton.translation = [0, 411]
-        m.externalButton.text = "Volver a CMTV"
-        m.externalButton.translation = [0, 479]
-        m.m3uButton.translation = [236, 481]
     end if
     m.serverButton.visible = m.externalMode
-    m.externalButton.visible = m.externalMode or m.offerExternal
+    m.clearButton.visible = m.externalMode
     m.m3uButton.visible = m.externalMode
 end sub
 
-sub SwitchLoginMode()
+sub ClearLoginDraft()
     if m.task <> invalid then return
-    m.externalMode = not m.externalMode
-    m.offerExternal = false
+    m.externalMode = false
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
     m.visibleRows = []
@@ -104,7 +94,7 @@ sub EditUsername()
 end sub
 
 sub EditPassword()
-    if m.task = invalid then OpenKeyboard("password", "Contraseña", true, "")
+    if m.task = invalid then OpenKeyboard("password", "Contraseña", true, m.credentials.password)
 end sub
 
 sub EditServer()
@@ -112,21 +102,13 @@ sub EditServer()
 end sub
 
 sub EditM3u()
-    if m.task = invalid and m.externalMode then OpenKeyboard("m3u", "URL M3U o HLS", true, "")
+    if m.task = invalid then OpenKeyboard("m3u", "URL M3U o HLS", true, "")
 end sub
 
 sub SubmitLogin()
     if m.task <> invalid then return
     if m.credentials.username = "" or m.credentials.password = ""
         SetStatus("Escribe tu usuario y contraseña.")
-        return
-    end if
-    if not m.externalMode
-        m.credentials.password = ""
-        m.offerExternal = true
-        UpdateLoginControls()
-        SetStatus("El acceso a cuentas CMTV aún no está disponible en esta versión.")
-        m.externalButton.SetFocus(true)
         return
     end if
     LoadXtream()
@@ -152,6 +134,7 @@ sub OpenKeyboard(field as string, title as string, secret as boolean, value as s
     dialog = CreateObject("roSGNode", "KeyboardDialog")
     dialog.title = title
     dialog.buttons = ["Aceptar", "Cancelar"]
+    if field = "password" then dialog.buttons = ["Aceptar", "Mostrar contraseña", "Cancelar"]
     dialog.keyboard.textEditBox.secureMode = secret
     dialog.text = value
     dialog.ObserveField("buttonSelected", "OnKeyboard")
@@ -162,6 +145,14 @@ end sub
 sub OnKeyboard(event as object)
     dialog = event.GetRoSGNode()
     field = m.editField
+    if field = "password" and event.GetData() = 1
+        hidePassword = not dialog.keyboard.textEditBox.secureMode
+        dialog.keyboard.textEditBox.secureMode = hidePassword
+        buttonText = "Ocultar contraseña"
+        if hidePassword then buttonText = "Mostrar contraseña"
+        dialog.buttons = ["Aceptar", buttonText, "Cancelar"]
+        return
+    end if
     value = dialog.text
     accepted = event.GetData() = 0
     dialog.text = ""
@@ -174,19 +165,21 @@ sub OnKeyboard(event as object)
             SetStatus("Escribe la dirección base del servidor, con su puerto si corresponde.")
             return
         end if
-        if m.credentials.server <> "" and server <> m.credentials.server
-            m.credentials.username = ""
-            m.credentials.password = ""
-        end if
         m.credentials.server = server
         SetStatus("")
+        m.loginButton.SetFocus(true)
     else if field = "username"
-        if value.Trim() <> m.credentials.username then m.credentials.password = ""
         m.credentials.username = value.Trim()
+        ' This development build has no CMTV account lookup. Reveal the
+        ' external destination locally, before any credentials are sent.
+        m.externalMode = m.credentials.username <> "" or m.credentials.server <> ""
         SetStatus("")
+        UpdateLoginControls()
+        if m.credentials.username <> "" then m.passwordButton.SetFocus(true)
     else if field = "password"
         m.credentials.password = value
         SetStatus("")
+        if m.serverButton.visible and m.credentials.server = "" then m.serverButton.SetFocus(true)
     else if field = "m3u"
         address = value.Trim()
         if not CmtvIsWebUrl(address)
@@ -201,8 +194,9 @@ sub OnKeyboard(event as object)
 end sub
 
 sub LoadXtream()
-    if m.credentials.server = "" or m.credentials.username = "" or m.credentials.password = ""
-        SetStatus("Completa servidor, usuario y contraseña antes de cargar Xtream.")
+    if m.credentials.server = ""
+        SetStatus("Escribe la URL base de tu proveedor Xtream.")
+        m.serverButton.SetFocus(true)
         return
     end if
     if Len(m.credentials.username) > 256 or Len(m.credentials.password) > 256
@@ -258,8 +252,6 @@ sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     if isXtream
         task.userName = m.credentials.username
         task.password = m.credentials.password
-    else
-        m.credentials = { server: "", username: "", password: "" }
     end if
     task.ObserveField("result", "OnPlaylist")
     m.task = task
@@ -356,7 +348,7 @@ function MoveLoginFocus(key as string) as boolean
     controls = [m.usernameButton, m.passwordButton]
     if m.serverButton.visible then controls.Push(m.serverButton)
     controls.Push(m.loginButton)
-    if m.externalButton.visible then controls.Push(m.externalButton)
+    if m.clearButton.visible then controls.Push(m.clearButton)
     if m.m3uButton.visible then controls.Push(m.m3uButton)
 
     direction = 1
@@ -436,6 +428,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if m.settingsPanel.visible
+        if key = "options" and m.task = invalid
+            EditM3u()
+            return true
+        end if
         if key = "back"
             if m.task <> invalid
                 CancelPlaylist()
@@ -447,10 +443,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 m.settingsPanel.visible = false
                 m.browser.visible = true
                 m.channels.SetFocus(true)
-                return true
-            end if
-            if m.externalMode
-                SwitchLoginMode()
                 return true
             end if
         end if

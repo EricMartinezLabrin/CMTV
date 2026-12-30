@@ -46,7 +46,7 @@
                 <Button id="passwordButton" translation="[0,284]" text="Contraseña" minWidth="534" maxWidth="534" height="56" showFocusFootprint="true" />
                 <Button id="serverButton" translation="[0,347]" text="URL del proveedor" minWidth="534" maxWidth="534" height="56" showFocusFootprint="true" visible="false" />
                 <Button id="loginButton" translation="[0,360]" text="Iniciar sesión" minWidth="290" height="57" showFocusFootprint="true" />
-                <Button id="externalButton" translation="[0,425]" text="Usar proveedor externo" minWidth="270" height="52" visible="false" />
+                <Button id="clearButton" translation="[0,481]" text="Borrar datos" minWidth="220" height="47" visible="false" />
                 <Button id="m3uButton" translation="[236,481]" text="Abrir URL M3U/HLS" minWidth="280" height="47" visible="false" />
                 <Label id="settingsStatus" translation="[6,541]" width="522" height="88" wrap="true" color="0xdce4deff" font="font:SmallSystemFont" />
             </Group>

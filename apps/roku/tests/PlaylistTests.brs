@@ -53,7 +53,54 @@ sub Main()
     Check("Catalog enforces line limit", CmtvParsePlaylist("#EXTM3U" + String(30001, newline), hlsAddress, false, 100).status = "tooLarge")
     windowsList = "﻿#EXTM3U" + Chr(13) + newline + "https://provider.example.invalid/a.m3u8"
     Check("Catalog accepts BOM and CRLF", CmtvParsePlaylist(windowsList, hlsAddress, false, 100).entries.Count() = 1)
+    CheckLoginDraft()
     print "CMTV playlist tests passed"
+end sub
+
+sub CheckLoginDraft()
+    control = {
+        SetFocus: sub(focus as boolean)
+            m.focused = focus
+        end sub
+    }
+    m.credentials = { username: "", password: "clave-de-prueba", server: "" }
+    m.externalMode = false
+    m.usernameButton = {}
+    m.passwordButton = control
+    m.serverButton = control
+    m.loginButton = control
+    m.clearButton = {}
+    m.m3uButton = {}
+    m.status = {}
+    m.settingsStatus = {}
+    event = {
+        selection: 0
+        dialog: { text: "usuario-de-prueba", keyboard: { textEditBox: { secureMode: true } } }
+        GetData: function() as integer
+            return m.selection
+        end function
+        GetRoSGNode: function() as object
+            return m.dialog
+        end function
+    }
+
+    m.editField = "username"
+    OnKeyboard(event)
+    Check("Username reveals server and preserves password", m.serverButton.visible and m.credentials.password = "clave-de-prueba")
+
+    m.editField = "server"
+    event.dialog.text = "https://provider.example.invalid"
+    OnKeyboard(event)
+    Check("Entering provider preserves login draft", m.credentials.username = "usuario-de-prueba" and m.credentials.password = "clave-de-prueba")
+
+    m.editField = "password"
+    event.selection = 1
+    event.dialog.close = false
+    event.dialog.text = "clave-mientras-escribo"
+    OnKeyboard(event)
+    Check("Show password keeps dialog and text", not event.dialog.keyboard.textEditBox.secureMode and not event.dialog.close and event.dialog.text = "clave-mientras-escribo")
+    OnKeyboard(event)
+    Check("Hide password preserves the draft", event.dialog.keyboard.textEditBox.secureMode and event.dialog.text = "clave-mientras-escribo")
 end sub
 
 sub Check(label as string, passed as boolean)
