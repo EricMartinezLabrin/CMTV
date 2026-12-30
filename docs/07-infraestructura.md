@@ -1,14 +1,29 @@
 # 07 — Infraestructura, capacidad, costos y operaciones
 
-## Inventario confirmado
-- VPS OVH USD 7/mes: Dokploy principal. CPU/RAM/disco/ancho de banda y límites de transferencia desconocidos. No asumir que soportará todos los servicios.
-- Servidor propio remoto Dokploy: Intel i7 séptima generación, gráficos integrados, 12 GB RAM, HDD 500 GB, internet 300 Mbps simétricos. Modelo de CPU, iGPU, SO, espacio libre, CGNAT/IP pública, estabilidad y electricidad por verificar.
+## Inventario de P0-02
+
+| Recurso | Servidor local, 30 de diciembre de 2026 UTC | VPS OVH |
+|---|---|---|
+| Sistema | Ubuntu 26.04.1 LTS, x86-64 | Pendiente de inspección |
+| CPU | Intel Core i7-6500U (Skylake), 2 núcleos y 4 hilos | Pendiente |
+| Memoria | 7,1 GiB totales, 4,9 GiB disponibles en la muestra. Swap de 4,0 GiB con 2,5 GiB ocupados. | Pendiente |
+| Disco | HDD SATA de 465,8 GiB. El volumen ext4 activo tiene 98 GiB, con 75 GiB disponibles y 21 % de ocupación. LVM reporta 362,71 GiB sin asignar. | Pendiente |
+| GPU | Intel HD Graphics 520 con `i915` y AMD Radeon móvil con `amdgpu`. El usuario local puede leer y escribir ambos nodos de render. | Pendiente |
+| Red | Salida por Wi-Fi con señal de −44 dBm en una muestra. Ethernet sin portadora. La interfaz Tailscale está presente. Capacidad de subida y alcance de Tailscale pendientes de prueba. | El puerto SSH responde. El servidor rechazó la clave pública disponible para el usuario indicado. |
+
+La estimación previa de 12 GB de RAM y CPU Intel de séptima generación queda reemplazada por el inventario. Los 300 Mbps simétricos informados siguen siendo una referencia. La IP de origen observada en el servidor está en una red privada. Para identificar CGNAT hace falta comparar la clase de dirección WAN del router con la salida pública observada.
+
+### Mediciones de laboratorio
+
+- El 30 de diciembre de 2026 UTC, en el filesystem del proyecto y con 21 % de ocupación, un único archivo temporal de 32 MiB en ext4 dio **72,8 MiB/s de escritura** y **89,4 MiB/s de lectura secuencial directa** (0,440 s y 0,358 s). La prueba usó Python 3, `O_DIRECT`, bloques alineados de 1 MiB, `fdatasync` al escribir, prioridad baja de E/S y un tiempo máximo de 20 segundos. El sensor más caliente marcó 52 °C antes y 42 °C al terminar. El archivo temporal se retiró al finalizar. La muestra caracteriza E/S secuencial corta. La E/S con concurrencia, la capacidad sostenida y SMART quedan pendientes.
+- La GPU Intel tiene un dispositivo de render operativo a nivel del kernel. Falta reproducir una codificación H.264 QSV y comparar con CPU sobre el mismo fixture. `ffmpeg`, `ffprobe`, `vainfo`, `smartctl` e `iperf3` estaban ausentes del PATH durante el inventario. Para habilitar aceleración se requiere verificar el encoder, comprobar la salida con `ffprobe` y decodificarla.
+- Tres conexiones TCP desde el servidor local al puerto SSH del VPS tardaron 82,7, 76,8 y 75,3 ms. Se midió `socket.create_connection` con un tiempo máximo de tres segundos por conexión. Queda pendiente medir el caudal en ambos sentidos con un flujo por sentido, datos sintéticos y topes de tiempo y bytes. Repetir en distintos momentos antes de estimar capacidad sostenida.
 
 ## Distribución inicial propuesta
 | Lugar | Servicios | Observaciones |
 |---|---|---|
 | VPS | Dokploy, reverse proxy, API/control plane y admin si pruebas de RAM lo permiten | PostgreSQL/Redis solo si capacidad y disco suficientes; si no, mover datos a nodo adecuado o ampliar VPS. No alojar video. |
-| Local | ingest/transcode/storage worker, media origin, live gateway limitado, MinIO o filesystem | una tarea VOD; iGPU si comprobada; HDD lento y espacio limitado. API/DB por red privada. |
+| Local | ingest/transcode/storage worker, media origin, live gateway limitado, MinIO o filesystem | una tarea VOD como máximo; QSV condicionado a la prueba del encoder y HDD compartido con el sistema. API/DB por red privada. |
 | B2/S3 | assets calientes y/o copias verificadas, buckets privados | presupuestos, lifecycle y versiones. |
 | CDN | entrega a usuarios, edge auth y caché | configurar después de verificar precio/contrato de video. |
 | Externo independiente | backups críticos cifrados | no misma máquina/disco como única copia. |

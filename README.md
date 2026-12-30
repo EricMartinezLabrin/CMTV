@@ -56,7 +56,7 @@ Los puertos se publican en loopback. Si alguno está ocupado, define `POSTGRES_P
 `pnpm test:db` arranca un proyecto Compose desechable con puertos y volúmenes propios. Aplica las migraciones desde cero, restaura un snapshot sintético del esquema base para probar su actualización y comprueba las restricciones con PostgreSQL real. GitHub Actions ejecuta la misma prueba.
 
 ## Límites y bloqueantes
-- No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.
+- El [inventario de infraestructura](docs/07-infraestructura.md#inventario-de-p0-02) recoge los datos verificados del servidor local y las comprobaciones pendientes de OVH y conectividad.
 - No se han adquirido derechos audiovisuales, licencia comercial TMDB ni aprobación de Roku. Un login o aceptación de términos no concede derechos de terceros. Las listas aportadas por usuarios externos son privadas; no se utilizan como fuente de ingestión sin autorización independiente verificable.
 - El esquema inicial y sus migraciones corresponden al entorno de desarrollo. El procedimiento de staging se valida en P0-06.
 - La aplicación Roku, el backend y el resto de los componentes aún no están implementados. Los umbrales y estimaciones son propuestas de arranque, sujetas a mediciones.

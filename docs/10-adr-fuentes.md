@@ -39,6 +39,12 @@ Aceptada en P0-04 como implementación de ADR 013. La [matriz de requisitos](11-
 
 La primera beta usa material sintético propio. Los pagos en Roku, el proveedor externo en tienda, los anuncios, TMDB comercial, marca blanca y la CDN comercial dependen de las evidencias descritas en la matriz. La CDN para HLS propio se elige después de validar contrato, presupuesto, origen privado y autorización con caché caliente.
 
+## ADR 020 — Colocación inicial entre OVH y el servidor local
+
+Propuesta de P0-02. Mantener el plano de control en OVH sujeto a su inventario y a las reservas de RAM y disco para los servicios existentes. La decisión sobre ubicar PostgreSQL y Redis en OVH requiere medir esos recursos y la red privada entre nodos. Conservar el plano de medios en el servidor local y permitir, como máximo inicial, una transcodificación VOD simultánea. Activar QSV después de validar codificación y decodificación con un fixture propio y el driver del equipo.
+
+Dimensionar los volúmenes por el espacio disponible del filesystem y reservar espacio para sistema, datos temporales y salidas. Una ampliación de LVM requiere un cambio operativo propio. Conservar el origen de medios en red privada hasta verificar conectividad y capacidad. La colocación definitiva requiere cerrar las comprobaciones pendientes del [inventario](07-infraestructura.md#inventario-de-p0-02).
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.
@@ -53,7 +59,7 @@ La primera beta usa material sintético propio. Los pagos en Roku, el proveedor 
 Volver a verificar antes de implementar o certificar; las políticas y tarifas cambian. No se verificaron versiones específicas de librerías ni compatibilidad individual de proveedores: seleccionar en P0, fijar versiones y pruebas reales.
 
 ## Pendientes sin nueva entrevista (resolver en P0 o fase correspondiente)
-- CPU/RAM/disco del VPS, modelo exacto i7, soporte QSV, SO, IP pública/CGNAT, disponibilidad y capacidad sostenida.
+- CPU/RAM/disco/SO del VPS, prueba QSV, IP pública/CGNAT, disponibilidad y capacidad sostenida.
 - Derechos y alcance contractual por fuente, TMDB comercial, certificación Roku y factibilidad de pagos manuales/externos; política adulta por tienda.
 - Selección inicial del CDN y precio/contrato de video; presupuesto real B2, CDN, energía, backups y proveedores.
 - Dominios CMTV, identidad visual/logo, credenciales y servicios email/push; país legal y condiciones fiscales.
