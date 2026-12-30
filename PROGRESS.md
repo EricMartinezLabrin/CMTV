@@ -5,7 +5,7 @@
 | P0-01 | Completada | Clon limpio verificado y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52616032483) en el [PR #1](https://github.com/EricMartinezLabrin/CMTV/pull/1) | — |
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
-| P0-04 | En revisión | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651458813) | [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) pendiente de revisión |
+| P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 
 ## P0-01
 
@@ -35,6 +35,6 @@ El alcance incluye una matriz de derechos, Roku, TMDB y CDN en `docs/11-requisit
 - Pasaron `pnpm install --frozen-lockfile`, lint, typecheck, Vitest (29 pruebas, 17 de flags) y build. Node cargó el módulo ESM compilado.
 - FFmpeg y FFprobe verificaron el MP4 H.264/AAC estéreo silencioso, la playlist HLS con dos segmentos de cuatro segundos y su decodificación. Se comprobó la correspondencia de canal y las horas UTC del XMLTV. La reproducción en Roku físico corresponde a la fase de implementación del cliente.
 
-- La implementación está en `bcb84ed`, rama `p0-04/politicas-de-publicacion`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y la integración PostgreSQL/Redis. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651458813)
+- La implementación está en `bcb84ed`, rama `p0-04/politicas-de-publicacion`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y la integración PostgreSQL/Redis. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578)
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
