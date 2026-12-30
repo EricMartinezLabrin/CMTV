@@ -1,0 +1,3 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="cmtv-lab" tvg-name="CMTV Laboratorio" group-title="Pruebas",CMTV Laboratorio
+https://media.example.invalid/laboratorio/canal.m3u8

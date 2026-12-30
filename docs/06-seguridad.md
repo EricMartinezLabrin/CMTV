@@ -1,6 +1,9 @@
 # 06 — Seguridad, privacidad, licencias y tiendas
 
 ## Puertas obligatorias de cumplimiento
+
+La revisión documental, las evidencias pendientes y los flags de P0-04 se mantienen en la [matriz de requisitos de publicación](11-requisitos-publicacion.md).
+
 1. Derechos de contenido: obtener evidencia contractual por proveedor y catálogo antes de descargar, almacenar, transcodificar, retransmitir o grabar. Términos aceptados al login no sustituyen autorización del titular audiovisual ni modifican límites del proveedor. No reutilizar credenciales del usuario externo para beneficio del catálogo CMTV, ni extraer listas privadas al backend. Si hay un acuerdo de suministro, usar credenciales de servicio separadas, revocables, con alcance y límites verificables.
 2. Roku: revisar elegibilidad de aplicación IPTV de terceros, flujos de inicio de sesión, Roku Pay, publicidad, contenido adulto, privacidad y white-label antes de programar pantallas comerciales definitivas. La documentación consultada exige Roku Pay en apps de pago y flujos on-device para ciertos servicios. El modelo de transferencia manual puede funcionar fuera de Roku, pero no está garantizado que sea admisible dentro de la tienda. No anunciar transferencias o URLs de compra externa en Roku sin aprobación contractual. Mantener módulos comerciales desactivables por plataforma. Si certificación requiere cambiar la decisión, elevar ADR y obtener aprobación del propietario.
 3. TMDB: gestionar licencia comercial y atribución, no asumir API gratuita para actividad con ingresos. Aplicar condiciones de imágenes y metadata. Mantener metadata manual de respaldo.

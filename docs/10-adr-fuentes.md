@@ -33,6 +33,12 @@ La primera migración materializa el modelo original. La segunda aplica las rest
 
 El proyecto Compose de integración restaura un snapshot de laboratorio y verifica la actualización con PostgreSQL real. Redis se usa como servicio auxiliar y mantiene su propia persistencia de desarrollo.
 
+## ADR 018 — Activación por canal y evidencia de publicación
+
+Aceptada en P0-04 como implementación de ADR 013. La [matriz de requisitos](11-requisitos-publicacion.md) mantiene por separado las políticas del laboratorio, beta de Roku, tienda de Roku y web. Una función se activa con un flag explícito y evidencia vigente para su canal. Los canales desconocidos y las funciones ausentes de la matriz quedan desactivados. El servidor verifica también la autorización del recurso solicitado.
+
+La primera beta usa material sintético propio. Los pagos en Roku, el proveedor externo en tienda, los anuncios, TMDB comercial, marca blanca y la CDN comercial dependen de las evidencias descritas en la matriz. La CDN para HLS propio se elige después de validar contrato, presupuesto, origen privado y autorización con caché caliente.
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.
