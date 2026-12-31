@@ -7,7 +7,7 @@
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 | P0-05 | Completada | [PR #6 fusionado](https://github.com/EricMartinezLabrin/CMTV/pull/6) en `8f62a88` con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924949282) | — |
-| P0-06 | En progreso | Stack de staging, imágenes, aislamiento y restauración en verificación | Despliegue en Dokploy pendiente. |
+| P0-06 | Bloqueada | [PR #7](https://github.com/EricMartinezLabrin/CMTV/pull/7) con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52927034308) para imágenes, aislamiento y restauración | Pendiente acceso a Dokploy en el VPS para desplegar y verificar staging. |
 
 ## P0-01
 
@@ -50,5 +50,8 @@ La dependencia P0-03 está fusionada. El alcance cubre `apps/api`, los contratos
 ## P0-06
 
 El alcance cubre `compose.staging.yml`, `infra/docker`, `infra/dokploy` y CI. P0-05 está fusionada. Se toma como entrada la ruta verificada en P0-02 y la decisión del propietario de mantener el VPS como único punto público y reservar el servidor local para almacenamiento privado. La evidencia detallada de P0-02 permanece en revisión. Para cerrar P0-06 se requiere staging funcional en Dokploy, una restauración verificada y comprobar que las bases carecen de acceso externo.
+
+- Pasaron la instalación congelada, lint, typecheck, `pnpm test`, build, empaquetado de producción y validación local de Docker Compose. La [CI del commit `e8ccece`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52927034308) levantó el stack desechable, construyó ambas imágenes y verificó la migración, los reinicios de disponibilidad, los permisos de la API y el aislamiento de PostgreSQL y Redis. El backup superó la comprobación SHA-256. La copia restaurada conservó el registro de prueba y el historial de migraciones.
+- La sesión SSH temporal expiró. Falta acceso autorizado a Dokploy para validar el despliegue en el VPS. El ensayo desechable de CI no verifica la configuración del entorno real.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
