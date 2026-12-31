@@ -25,9 +25,12 @@ trap 'exit 143' TERM
 compose up --detach --wait --wait-timeout 90
 postgres_address="$(compose port postgres 5432)"
 test "${postgres_address%:*}" = '127.0.0.1'
+redis_address="$(compose port redis 6379)"
+test "${redis_address%:*}" = '127.0.0.1'
 db_prefix="postgresql://cmtv:$POSTGRES_PASSWORD@$postgres_address"
 export DATABASE_URL="$db_prefix/cmtv_test"
 export TEST_SNAPSHOT_DATABASE_URL="$db_prefix/cmtv_test_snapshot"
+export REDIS_URL="redis://$redis_address"
 
 pnpm --filter @cmtv/db db:validate
 pnpm build
@@ -54,4 +57,5 @@ DATABASE_URL="$TEST_SNAPSHOT_DATABASE_URL" \
 
 test "$(compose exec -T redis redis-cli --raw ping)" = PONG
 pnpm --filter @cmtv/db test:integration
+pnpm --filter @cmtv/api test:integration
 pnpm --filter @cmtv/db exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code

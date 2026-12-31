@@ -32,6 +32,7 @@ describe('Migraciones PostgreSQL', () => {
     expect(applied.rows.map((row) => row.migration_name)).toEqual([
       '20261229000100_init',
       '20261229000200_integrity',
+      '20261231000100_outbox_correlation',
     ])
 
     const seed = await clean.query(`
@@ -65,6 +66,7 @@ describe('Migraciones PostgreSQL', () => {
     expect(applied.rows.map((row) => row.migration_name)).toEqual([
       '20261229000100_init',
       '20261229000200_integrity',
+      '20261231000100_outbox_correlation',
     ])
   })
 

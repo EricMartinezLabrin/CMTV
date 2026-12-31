@@ -511,6 +511,7 @@ model OutboxEvent {
   eventType     String
   schemaVersion Int       @default(1)
   tenantId      String?
+  correlationId String?  @db.Uuid
   payload       Json
   createdAt     DateTime  @default(now()) @db.Timestamptz(3)
   publishedAt   DateTime? @db.Timestamptz(3)

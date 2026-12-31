@@ -55,8 +55,14 @@ Los puertos se publican en loopback. Si alguno está ocupado, define `POSTGRES_P
 
 `pnpm test:db` arranca un proyecto Compose desechable con puertos y volúmenes propios. Aplica las migraciones desde cero, restaura un snapshot sintético del esquema base para probar su actualización y comprueba las restricciones con PostgreSQL real. GitHub Actions ejecuta la misma prueba.
 
+## API de desarrollo
+
+Con PostgreSQL migrado y Redis disponibles, ejecuta `pnpm build` y después `node --env-file=.env apps/api/dist/server.js` desde la raíz. La API escucha en `127.0.0.1:3000` por defecto. Puedes configurar `API_HOST` y `API_PORT`. Las peticiones `GET /v1/health/live` y `GET /v1/health/ready` comprueban el proceso HTTP y la disponibilidad del esquema de PostgreSQL y Redis, respectivamente.
+
+El [contrato OpenAPI v1](packages/contracts/openapi/v1.json) se genera con `pnpm --filter @cmtv/contracts build` seguido de `pnpm --filter @cmtv/contracts openapi:generate`. El cliente `CmtvClient` de `@cmtv/sdk` implementa ambas operaciones y usa los mismos esquemas de respuesta.
+
 ## Límites y bloqueantes
 - No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.
 - No se han adquirido derechos audiovisuales, licencia comercial TMDB ni aprobación de Roku. Un login o aceptación de términos no concede derechos de terceros. Las listas aportadas por usuarios externos son privadas; no se utilizan como fuente de ingestión sin autorización independiente verificable.
 - El esquema inicial y sus migraciones corresponden al entorno de desarrollo. El procedimiento de staging se valida en P0-06.
-- La aplicación Roku, el backend y el resto de los componentes aún no están implementados. Los umbrales y estimaciones son propuestas de arranque, sujetas a mediciones.
+- La API inicial expone salud y disponibilidad. Los endpoints de producto se incorporan en las tareas de fase 1.
