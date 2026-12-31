@@ -28,6 +28,10 @@ services:
         condition: service_healthy
     expose:
       - "3000"
+    environment:
+      - AUTH_ACCESS_KEY_FILE
+      - AUTH_MFA_KEY_FILE
+      - AUTH_TRUST_PROXY
     volumes:
       - postgres-app-secret:/run/cmtv-secrets/postgres-app:ro
       - redis-secret:/run/cmtv-secrets/redis:ro

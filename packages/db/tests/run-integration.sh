@@ -32,6 +32,16 @@ export DATABASE_URL="$db_prefix/cmtv_test"
 export TEST_SNAPSHOT_DATABASE_URL="$db_prefix/cmtv_test_snapshot"
 export REDIS_URL="redis://$redis_address"
 
+identity_password="$(node -p "require('node:crypto').randomBytes(24).toString('hex')")"
+export TEST_IDENTITY_DATABASE_URL="postgresql://cmtv_app:$identity_password@$postgres_address/cmtv_test"
+compose exec -T postgres psql -X --username cmtv --dbname cmtv_test --set ON_ERROR_STOP=1 \
+  --set "identity_password=$identity_password" <<'SQL'
+CREATE ROLE cmtv_app LOGIN PASSWORD :'identity_password';
+GRANT USAGE ON SCHEMA public TO cmtv_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE cmtv IN SCHEMA public GRANT SELECT ON TABLES TO cmtv_app;
+SQL
+unset identity_password
+
 pnpm --filter @cmtv/db db:validate
 pnpm build
 pnpm --filter @cmtv/db db:migrate

@@ -13,3 +13,4 @@ export function createDatabase(connectionString: string) {
 }
 
 export { appendOutboxEvent, consumeEvent, publishNextEvent } from './outbox.js'
+export type { Prisma, PrismaClient } from './generated/prisma/client.js'

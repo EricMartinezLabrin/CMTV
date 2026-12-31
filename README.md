@@ -61,10 +61,14 @@ Con PostgreSQL migrado y Redis disponibles, ejecuta `pnpm build` y después `nod
 
 El [contrato OpenAPI v1](packages/contracts/openapi/v1.json) se genera con `pnpm --filter @cmtv/contracts build` seguido de `pnpm --filter @cmtv/contracts openapi:generate`. El cliente `CmtvClient` de `@cmtv/sdk` implementa ambas operaciones y usa los mismos esquemas de respuesta.
 
+Para habilitar los endpoints de identidad, configura `AUTH_ACCESS_KEY_FILE` y `AUTH_MFA_KEY_FILE` con rutas absolutas a archivos privados y distintos, cada uno con 32 bytes codificados como 64 caracteres hexadecimales. Ejecuta la migración antes de iniciar la API. Si la API está detrás de un proxy, define `AUTH_TRUST_PROXY` con la IP exacta del proxy de confianza para que el límite de intentos distinga clientes.
+
+El aprovisionamiento local requiere una base migrada y un operador autorizado. La contraseña se proporciona por entrada estándar. En Bash, `read -rs clave` permite escribirla sin eco y después `printf '%s' "$clave" | node --env-file=.env apps/api/dist/provision.js usuario` crea la identidad. Ejecuta `unset clave` al terminar. Añade `--mfa` para enrolar un autenticador. El comando muestra una sola vez el URI TOTP y los códigos de recuperación. Conserva esa salida en un lugar privado. La asignación administrativa de membresías y permisos corresponde a F1-02.
+
 El [manual de staging](infra/dokploy/README.md) describe el stack aislado, el autodespliegue en Dokploy y el ensayo manual de backup y restauración.
 
 ## Límites y bloqueantes
 - No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.
 - No se han adquirido derechos audiovisuales, licencia comercial TMDB ni aprobación de Roku. Un login o aceptación de términos no concede derechos de terceros. Las listas aportadas por usuarios externos son privadas; no se utilizan como fuente de ingestión sin autorización independiente verificable.
 - El esquema inicial y sus migraciones corresponden al entorno de desarrollo. El procedimiento de staging se valida en P0-06.
-- La API inicial expone salud y disponibilidad. Los endpoints de producto se incorporan en las tareas de fase 1.
+- La API expone salud, disponibilidad e identidad. Los endpoints de catálogo, reproducción y gestión comercial se incorporan en sus tareas de fase 1.
