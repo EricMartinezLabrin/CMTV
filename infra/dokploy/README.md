@@ -36,6 +36,6 @@ Compara el historial de migraciones y los datos sintéticos restaurados con el o
 
 Para revertir la API, vuelve al ref o imagen previamente revisados una vez comprobada su compatibilidad con el esquema activo. Si una migración cambia esa compatibilidad, usa una corrección posterior o restaura una copia verificada en un entorno aparte antes de decidir el cambio de tráfico.
 
-## Verificación de CI
+## Verificación manual
 
-`bash infra/dokploy/test-staging.sh` construye las imágenes, arranca un proyecto desechable con la configuración del repositorio y vuelve a desplegar sobre los mismos volúmenes. Comprueba migración, disponibilidad, aislamiento y restauración. Los secretos y datos del ensayo se retiran al finalizar.
+Desde un entorno local con Docker, `bash infra/dokploy/test-staging.sh` construye las imágenes, arranca un proyecto desechable con la configuración del repositorio y vuelve a desplegar sobre los mismos volúmenes. Comprueba migración, disponibilidad, aislamiento y restauración. Los secretos y datos del ensayo se retiran al finalizar. Dokploy construye y despliega al sincronizar la rama configurada.

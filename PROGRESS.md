@@ -49,9 +49,10 @@ La dependencia P0-03 está fusionada. El alcance cubre `apps/api`, los contratos
 
 ## P0-06
 
-El alcance cubre `docker-compose.yml`, `infra/docker`, `infra/dokploy` y CI. P0-05 está fusionada. Se toma como entrada la ruta verificada en P0-02 y la decisión del propietario de mantener el VPS como único punto público y reservar el servidor local para almacenamiento privado. El propietario sincronizará el proyecto en Dokploy. El repositorio debe iniciar el stack y conservar credenciales y datos entre despliegues.
+El alcance cubre `docker-compose.yml`, `infra/docker` e `infra/dokploy`. P0-05 está fusionada. Se toma como entrada la ruta verificada en P0-02 y la decisión del propietario de mantener el VPS como único punto público y reservar el servidor local para almacenamiento privado. El propietario sincronizará el proyecto en Dokploy. El repositorio debe iniciar el stack y conservar credenciales y datos entre despliegues.
 
 - Pasaron la instalación congelada, lint, typecheck, `pnpm test`, build, empaquetado de producción y validación local de Docker Compose. La [CI del commit `e8ccece`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52927034308) levantó el stack desechable, construyó ambas imágenes y verificó la migración, los reinicios de disponibilidad, los permisos de la API y el aislamiento de PostgreSQL y Redis. El backup superó la comprobación SHA-256. La copia restaurada conservó el registro de prueba y el historial de migraciones.
 - La [CI del commit `58e58fd`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52929914779) validó el primer arranque desde el repositorio, el redespliegue sobre los mismos volúmenes y la restauración con datos conservados. La comprobación local verificó que las credenciales se reutilizan y que la inicialización se detiene ante un volumen de credenciales ausente con datos existentes. La primera sincronización en Dokploy queda a cargo del propietario.
+- A petición del propietario se retira el workflow automático de GitHub Actions del PR. Se conservan las pruebas locales y los scripts del ensayo manual de staging. Dokploy sigue a cargo del autodespliegue.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

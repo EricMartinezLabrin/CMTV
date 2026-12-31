@@ -23,7 +23,7 @@
 
 Aceptada en P0-01. Node.js 24.24.0 LTS y pnpm 12.30.1 fijados en el repositorio. Turborepo ejecuta y almacena en caché las tareas de los paquetes de `apps/*`, `services/*` y `packages/*`. La base TypeScript usa `strict` y resolución `NodeNext` para paquetes ESM de Node. ESLint y Vitest se ejecutan a través del workspace. Las versiones directas se fijan en los manifiestos y las transitivas se registran en `pnpm-lock.yaml`.
 
-GitHub Actions usa los mismos scripts que el desarrollo local y exige instalación congelada. El workflow tiene permiso de lectura y las acciones se fijan por commit.
+La configuración inicial incluía un workflow de GitHub Actions con los mismos scripts. P0-06 cambia su ejecución a verificación manual local, según ADR 022.
 
 ## ADR 017 — Migraciones y base de desarrollo
 
@@ -51,7 +51,7 @@ Referencias de implementación. [Express](https://expressjs.com/en/guide/error-h
 
 P0-06 define un servicio Docker Compose en el VPS con instancias y volúmenes exclusivos de staging. PostgreSQL, Redis y el migrador comparten una red interna. Solo la API puede recibir un dominio de Dokploy y accede a PostgreSQL con un rol de lectura para las comprobaciones de P0-05. Un servicio sin red genera las credenciales la primera vez y las guarda en volúmenes separados. Los servicios montan en modo de solo lectura las credenciales que les corresponden. El migrador usa una imagen separada y aplica las migraciones antes de levantar la API. Dokploy gestiona el autodespliegue desde la rama seleccionada. El servidor local de contenido queda fuera de este despliegue.
 
-La prueba de CI usa un proyecto desechable sin puertos publicados, verifica el comportamiento al caer Redis y restaura un backup PostgreSQL en otra base del mismo servidor de ensayo. El [procedimiento de staging](../infra/dokploy/README.md) define la ejecución en Dokploy, la verificación externa y el rollback.
+Por decisión del propietario, GitHub aloja el código y los PR. Las pruebas se lanzan manualmente y Dokploy construye y despliega desde la rama configurada. La prueba de staging usa un proyecto desechable, verifica el comportamiento al caer Redis y restaura un backup PostgreSQL en otra base del mismo servidor de ensayo. El [procedimiento de staging](../infra/dokploy/README.md) describe la verificación, el despliegue y el rollback.
 
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
