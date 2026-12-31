@@ -8,7 +8,7 @@
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 | P0-05 | Completada | [PR #6 fusionado](https://github.com/EricMartinezLabrin/CMTV/pull/6) en `8f62a88` con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924949282) | — |
 | P0-06 | En revisión | [PR #7](https://github.com/EricMartinezLabrin/CMTV/pull/7) con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52929914779) en arranque, redespliegue y restauración | Pendiente de sincronización en Dokploy por el propietario. |
-| F1-01 | En revisión | Identidad, MFA, rotación, restablecimiento y auditoría verificados localmente | Pendiente de fusión. |
+| F1-01 | En revisión | [PR #8](https://github.com/EricMartinezLabrin/CMTV/pull/8) con identidad, MFA, rotación, restablecimiento y auditoría verificados localmente | Pendiente de fusión. |
 
 ## P0-01
 
@@ -62,6 +62,6 @@ Depende de P0-05, ya fusionada. Implementa las rutas de identidad y el aprovisio
 
 - El 31 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, build y 35 pruebas unitarias, incluida la validación de OpenAPI. Se verificó Argon2id dentro del paquete de producción.
 - `pnpm test:db` pasó 16 pruebas de integración en contenedores desechables con PostgreSQL 18.7 y Redis 8.2.13. La API probó los flujos con el rol restringido `cmtv_app`: aprovisionamiento, login uniforme, TOTP y recuperación de un uso, revocación por reutilización concurrente, restablecimiento aislado por tenant y auditoría.
-- La migración `20261231000200_identity` pasó desde cero y sobre un snapshot. Prisma comprobó la coincidencia del esquema. El ADR 023 documenta cómo activar identidad con archivos privados. La revisión queda en la rama `f1-01/identity`, con todas las pruebas ejecutadas localmente.
+- La migración `20261231000200_identity` pasó desde cero y sobre un snapshot. Prisma comprobó la coincidencia del esquema. El ADR 023 documenta cómo activar identidad con archivos privados. El [PR #8](https://github.com/EricMartinezLabrin/CMTV/pull/8) contiene el commit probado `03cae76`.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
