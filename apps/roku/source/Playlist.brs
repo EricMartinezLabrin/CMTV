@@ -24,9 +24,16 @@ function CmtvPlaylistResponseStatus(code as integer) as string
 end function
 
 function CmtvIsWebUrl(address as string) as boolean
-    if Len(address) > 4096 then return false
+    return CmtvMatchesWebUrl(address, CmtvWebUrlPattern())
+end function
+
+function CmtvWebUrlPattern() as object
     ' Userinfo and backslashes are excluded to keep the authority unambiguous.
-    pattern = CreateObject("roRegex", "^https?://([a-z0-9.-]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?([/?#][^\s\\]*)?$", "i")
+    return CreateObject("roRegex", "^https?://([a-z0-9.-]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?([/?#][^\s\\]*)?$", "i")
+end function
+
+function CmtvMatchesWebUrl(address as string, pattern as object) as boolean
+    if Len(address) > 4096 then return false
     return pattern.IsMatch(address)
 end function
 
@@ -59,34 +66,26 @@ function CmtvEntrySection(parser as object, address as string, format as string,
     return "tv"
 end function
 
-function CmtvPlaylistMetadata(line as string) as object
-    inQuotes = false
-    for index = 1 to Len(line)
-        character = Mid(line, index, 1)
-        if character = Chr(34) then inQuotes = not inQuotes
-        if character = "," and not inQuotes
-            title = Mid(line, index + 1).Trim()
-            if Instr(1, title, "://") > 0 then title = ""
-            group = "Canales"
-            quote = Chr(34)
-            attribute = CreateObject("roRegex", "[ \t]group-title=" + quote + "([^" + quote + "]*)" + quote, "i")
-            attributes = Left(line, index - 1)
-            match = attribute.Match(attributes)
-            if match.Count() > 1
-                name = match[1].Trim()
-                if name <> "" and Instr(1, name, "://") = 0 then group = Left(name, 80)
-            end if
-            linkAttribute = CreateObject("roRegex", "[ \t]cmtv-id=" + quote + "([A-Za-z0-9][A-Za-z0-9_-]{0,127})" + quote, "i")
-            link = linkAttribute.Match(attributes)
-            contentId = ""
-            if link.Count() > 1 then contentId = link[1]
-            return { title: Left(title, 160), group: group, contentId: contentId }
-        end if
-    end for
-    return { title: "", group: "Canales", contentId: "" }
+function CmtvPlaylistMetadata(parser as object, line as string) as object
+    fields = parser.metadataFields.Match(line)
+    if fields.Count() < 3 then return invalid
+
+    title = fields[2].Trim()
+    if Instr(1, title, "://") > 0 then title = ""
+    group = "Canales"
+    match = parser.groupAttribute.Match(fields[1])
+    if match.Count() > 1
+        name = match[1].Trim()
+        if name <> "" and Instr(1, name, "://") = 0 then group = Left(name, 80)
+    end if
+    link = parser.linkAttribute.Match(fields[1])
+    contentId = ""
+    if link.Count() > 1 then contentId = link[1]
+    return { title: Left(title, 160), group: group, contentId: contentId }
 end function
 
 function CmtvPlaylistParser(address as string, allowHttp as boolean, limit as integer) as object
+    quote = Chr(34)
     return {
         address: address
         allowHttp: allowHttp
@@ -97,6 +96,11 @@ function CmtvPlaylistParser(address as string, allowHttp as boolean, limit as in
         limited: false
         metadata: invalid
         headerSeen: false
+        webUrl: CmtvWebUrlPattern()
+        ' Quoted attributes may contain commas. The first unquoted comma starts the title.
+        metadataFields: CreateObject("roRegex", "^((?:[^" + quote + ",]|" + quote + "[^" + quote + "]*" + quote + ")*),(.*)$", "")
+        groupAttribute: CreateObject("roRegex", "[ \t]group-title=" + quote + "([^" + quote + "]*)" + quote, "i")
+        linkAttribute: CreateObject("roRegex", "[ \t]cmtv-id=" + quote + "([A-Za-z0-9][A-Za-z0-9_-]{0,127})" + quote, "i")
         lineBreak: CreateObject("roRegex", "\r\n|\r", "")
         header: CreateObject("roRegex", "^#EXTM3U([ \t]|$)", "i")
         hls: CreateObject("roRegex", "^#EXT-X-(STREAM-INF:|TARGETDURATION:|MEDIA-SEQUENCE:|I-FRAME-STREAM-INF:|PART:)", "i")
@@ -135,9 +139,9 @@ function CmtvFeedPlaylist(parser as object, body as string) as dynamic
                 entry = { title: "Reproducir HLS", group: "Canales", url: parser.address, format: "hls", section: section, contentId: "" }
                 return { status: "ok", entries: [entry], limited: false }
             else if Left(UCase(line), 8) = "#EXTINF:"
-                parser.metadata = CmtvPlaylistMetadata(line)
+                parser.metadata = CmtvPlaylistMetadata(parser, line)
             else if line <> "" and Left(line, 1) <> "#"
-                if CmtvIsWebUrl(line) and (parser.allowHttp or CmtvIsSecureUrl(line))
+                if CmtvMatchesWebUrl(line, parser.webUrl) and (parser.allowHttp or CmtvIsSecureUrl(line))
                     format = CmtvStreamFormat(line)
                     if format <> ""
                         if parser.entries.Count() >= parser.limit then return CmtvFinishPlaylist(parser, true)
@@ -168,12 +172,19 @@ function CmtvFinishPlaylist(parser as object, limited as boolean) as object
     return { status: "ok", entries: parser.entries, limited: limited or parser.limited }
 end function
 
+function CmtvPlaylistTimeout(parser as object) as object
+    if parser.entries.Count() > 0 then return CmtvFinishPlaylist(parser, true)
+    return { status: "timeout" }
+end function
+
 function CmtvPlaylistReader(address as string, allowHttp as boolean, limit as integer) as object
     return {
         parser: CmtvPlaylistParser(address, allowHttp, limit)
         offset: 0
         discardLine: false
         blockSize: 64 * 1024
+        timer: invalid
+        timeoutMs: 0
         readBytes: CmtvReadPlaylistBytes
         decodeBytes: CmtvDecodePlaylistBytes
     }
@@ -195,6 +206,9 @@ function CmtvReadPlaylistBlocks(reader as object, file as string, available as i
     readBytes = reader.readBytes
     decodeBytes = reader.decodeBytes
     while reader.offset < available
+        if reader.timer <> invalid
+            if reader.timer.TotalMilliseconds() >= reader.timeoutMs then return CmtvPlaylistTimeout(reader.parser)
+        end if
         length = available - reader.offset
         if length >= blockSize
             length = blockSize

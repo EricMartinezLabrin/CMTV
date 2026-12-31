@@ -47,8 +47,10 @@ function DownloadPlaylist(transfer as object, address as string, allowHttp as bo
     reader = CmtvPlaylistReader(address, allowHttp, 2500)
     reader.parser.sectionLimits = { tv: 1000, movies: 750, series: 750 }
     timer = CreateObject("roTimespan")
+    reader.timer = timer
+    reader.timeoutMs = 40000
     timer.Mark()
-    while timer.TotalMilliseconds() < 8000
+    while timer.TotalMilliseconds() < reader.timeoutMs
         message = wait(200, port)
         complete = type(message) = "roUrlEvent"
         if complete
@@ -79,6 +81,5 @@ function DownloadPlaylist(transfer as object, address as string, allowHttp as bo
     end while
 
     transfer.AsyncCancel()
-    if reader.parser.entries.Count() > 0 then return CmtvFinishPlaylist(reader.parser, true)
-    return { status: "timeout" }
+    return CmtvPlaylistTimeout(reader.parser)
 end function

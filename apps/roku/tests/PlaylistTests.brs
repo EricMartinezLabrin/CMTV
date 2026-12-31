@@ -106,6 +106,35 @@ sub CheckPlaylistBlocks()
     result = CmtvReadPlaylistBlocks(reader, file, 9 * 1024 * 1024, false)
     Check("Large file reaches first playable entries across blocks", result.status = "ok" and result.limited and result.entries.Count() = 1)
     Check("Windows preserve UTF-8 and EXTINF metadata", result.entries[0].title = "Café local")
+
+    m.playlistFixture = header + first + second
+    reader = CmtvPlaylistReader(address, false, 10)
+    reader.readBytes = ReadFixtureBytes
+    reader.decodeBytes = DecodeFixtureBytes
+    reader.blockSize = Len(header + first)
+    reader.timeoutMs = 40000
+    reader.timer = {
+        elapsed: 10000
+        TotalMilliseconds: function() as integer
+            m.elapsed += 15000
+            return m.elapsed
+        end function
+    }
+    result = CmtvReadPlaylistBlocks(reader, file, Len(m.playlistFixture), true)
+    Check("A slow playlist can still return entries after the old watchdog", result.status = "ok" and result.limited and result.entries.Count() = 1)
+    Check("The reader stops before processing another block at the deadline", reader.offset = Len(header + first))
+
+    reader = CmtvPlaylistReader(address, false, 10)
+    reader.readBytes = ReadFixtureBytes
+    reader.decodeBytes = DecodeFixtureBytes
+    reader.timer = {
+        TotalMilliseconds: function() as integer
+            return 40000
+        end function
+    }
+    reader.timeoutMs = 40000
+    result = CmtvReadPlaylistBlocks(reader, file, Len(m.playlistFixture), true)
+    Check("Deadline before any playable entry returns a timeout", result.status = "timeout" and reader.offset = 0)
 end sub
 
 function ReadFixtureBytes(file as string, offset as integer, length as integer) as object

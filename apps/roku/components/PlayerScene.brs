@@ -285,7 +285,7 @@ end sub
 sub OnPlaylistDeadline()
     if m.task = invalid then return
     CancelPlaylist()
-    SetStatus("No se recibió respuesta de la lista. Puedes reintentar.")
+    SetStatus("La app agotó el tiempo de carga. Pulsa Iniciar sesión para reintentar.")
     m.loginButton.SetFocus(true)
 end sub
 
@@ -329,7 +329,7 @@ sub OnPlaylist(event as object)
         denied: "El proveedor rechazó el acceso. Comprueba tus datos."
         endpoint: "El servidor no ofrece esta ruta de lista. Revisa la URL base o usa Abrir URL M3U/HLS."
         network: "No se pudo abrir la lista. Comprueba el servidor y la conexión."
-        timeout: "El servidor tardó demasiado. Puedes volver a cargar la lista."
+        timeout: "La lista no entregó contenido compatible a tiempo. Puedes reintentar."
         empty: "La lista no contiene entradas HLS, MP4 o MKV compatibles."
         invalid: "El servidor no devolvió una lista M3U o HLS válida."
         tooLarge: "No se encontraron canales compatibles en la parte que se pudo leer."
@@ -338,6 +338,7 @@ sub OnPlaylist(event as object)
     if message = invalid then message = "No se pudo procesar la lista. Puedes reintentar."
     SetStatus(message)
     ShowLogin()
+    m.loginButton.SetFocus(true)
 end sub
 
 sub OnDeepLink()
