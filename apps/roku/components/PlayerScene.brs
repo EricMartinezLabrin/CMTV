@@ -31,6 +31,7 @@ sub init()
     m.featured = invalid
     m.playing = false
     m.task = invalid
+    m.launchComplete = false
 
     m.usernameButton.ObserveField("buttonSelected", "EditUsername")
     m.passwordButton.ObserveField("buttonSelected", "EditPassword")
@@ -50,6 +51,7 @@ sub init()
     m.player.ObserveField("state", "OnPlaybackState")
     UpdateFeature(invalid)
     ShowLogin()
+    m.top.SignalBeacon("AppDialogInitiate")
 end sub
 
 sub SetStatus(message as string)
@@ -147,11 +149,14 @@ sub OnPrimary()
 end sub
 
 sub OpenKeyboard(field as string, title as string, secret as boolean, value as string)
-    dialog = CreateObject("roSGNode", "KeyboardDialog")
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
     dialog.title = title
     dialog.buttons = ["Aceptar", "Cancelar"]
-    if field = "password" then dialog.buttons = ["Aceptar", "Mostrar / ocultar", "Cancelar"]
-    dialog.keyboard.textEditBox.secureMode = secret
+    if field = "password"
+        dialog.keyboardDomain = "password"
+        dialog.buttons = ["Aceptar", "Mostrar / ocultar", "Cancelar"]
+    end if
+    dialog.textEditBox.secureMode = secret
     dialog.text = value
     dialog.ObserveField("buttonSelected", "OnKeyboard")
     m.editField = field
@@ -163,7 +168,7 @@ sub OnKeyboard(event as object)
     field = m.editField
     if field = "password" and event.GetData() = 1
         ' Keep the active dialog buttons and their focus stable during this event.
-        inputField = dialog.keyboard.textEditBox
+        inputField = dialog.textEditBox
         inputField.secureMode = not inputField.secureMode
         return
     end if
@@ -313,6 +318,11 @@ sub OnPlaylist(event as object)
         m.settingsPanel.visible = false
         m.browser.visible = true
         ShowCatalog("")
+        if not m.launchComplete
+            m.top.SignalBeacon("AppDialogComplete")
+            m.top.SignalBeacon("AppLaunchComplete")
+            m.launchComplete = true
+        end if
         return
     end if
     messages = {
@@ -359,7 +369,7 @@ sub ShowCatalog(query as string)
         m.channels.jumpToRowItem = [0, 0]
         UpdateFeature(m.visibleRows[0].entries[0])
         if m.query <> "" then m.heroCategory.text = "Búsqueda: " + Left(m.query, 65)
-        SetStatus(total.ToStr() + " resultados  ·  Atrás para volver al menú" + note)
+        SetStatus(total.ToStr() + " resultados" + note)
     else
         UpdateFeature(invalid)
         if m.query = ""
@@ -503,8 +513,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options"
         OpenSettings()
         return true
-    else if key = "back" and (m.channels.IsInFocusChain() or m.primaryButton.HasFocus())
-        FocusCatalogMenu()
+    else if key = "back"
+        if m.query = "" then return false
+        ShowCatalog("")
         return true
     else if key = "up" and m.primaryButton.HasFocus()
         FocusCatalogMenu()

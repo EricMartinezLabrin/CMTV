@@ -48,7 +48,7 @@ function DownloadPlaylist(transfer as object, address as string, allowHttp as bo
     reader.parser.sectionLimits = { tv: 1000, movies: 750, series: 750 }
     timer = CreateObject("roTimespan")
     timer.Mark()
-    while timer.TotalMilliseconds() < 40000
+    while timer.TotalMilliseconds() < 8000
         message = wait(200, port)
         complete = type(message) = "roUrlEvent"
         if complete

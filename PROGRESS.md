@@ -6,7 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| ROKU-01 | Bloqueada | ZIP 0.1.7 con lectura por bloques y carga parcial de catálogos grandes | Confirmar carga y reproducción de 0.1.7 en Roku físico |
+| ROKU-01 | Bloqueada | ZIP 0.1.8 con pruebas locales y primeras correcciones de precertificación | Medir arranque y carga, y comprobar controles y reproducción en Roku físico |
 
 ## P0-01
 
@@ -56,5 +56,9 @@ Alcance en `apps/roku`: ZIP de desarrollo, acceso directo Xtream mediante lista 
 - En Roku físico, el propietario reportó que el diálogo de contraseña de 0.1.5 dejaba de responder al cambiar su visibilidad. La versión 0.1.6 mantiene fijos los botones del diálogo y alterna solo el campo seguro. La prueba de regresión verifica dos alternancias y la aceptación posterior del texto.
 - Con 0.1.6, el Roku físico llegó a la carga de la lista y mostró el error de límite. En 0.1.7 el Task lee la descarga temporal por bloques, elimina el corte de 30.000 líneas y puede devolver las primeras 2500 entradas compatibles. Mantiene límites de descarga y de tiempo. La regresión simula una lista de 9 MiB con lectura de bloques y prueba una entrada que aparece después de 30.000 líneas.
 - La versión 0.1.8 del [PR #4](https://github.com/EricMartinezLabrin/CMTV/pull/4) restaura el nombre **CMTV** y añade al menú del catálogo **TV**, **Películas**, **Series** y **Buscar**. La búsqueda abarca títulos y categorías de las tres secciones. El lector reserva espacio para cada tipo para que un bloque grande de canales no excluya películas y episodios posteriores. Pasaron `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`. Se verificaron la integridad del ZIP, su manifiesto y los cuatro controles. Falta probar la navegación, la búsqueda y la reproducción de esta versión en el Roku físico.
+
+- El commit base `96b22a9` corrige los errores de sintaxis observados durante la preparación de la 0.1.8. La revisión de precertificación de ROKU-01 abarca escena, descarga, manifiesto, imágenes y pruebas BrightScript. La escena usa teclado estándar con voz, registra las señales del primer acceso y devuelve al inicio de Roku con **Atrás** desde el catálogo principal. El lector comprueba un plazo de 8 segundos y la escena tiene un límite de espera de 10 segundos. El manifiesto incluye pantalla de arranque e iconos HD y FHD. El cambio de espera puede devolver catálogos parciales en conexiones lentas. Quedan pendientes el hardware físico, los enlaces directos, las funciones de VOD largo, la elegibilidad del flujo externo y la revisión oficial de Roku.
+
+- Verificación de precertificación: pasaron `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`, además de lint, test y build directo de `@cmtv/roku`. El ZIP 0.1.8 pasó la comprobación de integridad y contiene las cuatro imágenes RGB opacas con las dimensiones declaradas. El simulador comprobó el regreso desde ajustes y reproducción, la salida desde el catálogo y la alternancia de visibilidad de contraseña.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

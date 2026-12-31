@@ -17,7 +17,7 @@ Introduce los datos directamente en el televisor. La app conserva los campos en 
 - Xtream se limita al perfil `get.php` con `m3u_plus` y salida `m3u8`. La disponibilidad varía por proveedor. [Referencia del perfil compatible](https://github.com/worldofiptvcom/xtream-codes-api/blob/master/docs/utilities/playlists.md)
 - Acepta catálogos M3U con URLs absolutas HLS, MP4 o MKV y manifiestos HLS directos. La reproducción depende del códec, modelo y sistema del Roku. Los enlaces MPEG-TS directos, Stalker y flujos que exigen DRM o headers personalizados quedan fuera de esta edición. [Formatos de Roku](https://developer.roku.com/dev/docs/media)
 - Clasifica las entradas compatibles de la lista por las rutas de Xtream y, en listas genéricas, por categoría o formato cuando se puede inferir el tipo. **Series** muestra los episodios compatibles presentes en la lista. [Referencia de rutas Xtream](https://github.com/worldofiptvcom/xtream-codes-api-documentation/blob/master/ENDPOINT_REFERENCE.md#streaming-endpoints)
-- Mantiene una lista durante la sesión y hasta 2500 entradas compatibles, con espacio para 1000 canales, 750 películas y 750 episodios. Lee la descarga temporal por bloques de 64 KiB. Conserva topes de 32 MiB y 40 segundos de descarga, con supervisión de 50 segundos en la escena.
+- Mantiene una lista durante la sesión y hasta 2500 entradas compatibles, con espacio para 1000 canales, 750 películas y 750 episodios. Lee la descarga temporal por bloques de 64 KiB, con un tope de 32 MiB. Tras 8 segundos, el lector devuelve las entradas compatibles encontradas o un error recuperable. La escena cancela si sigue esperando a los 10 segundos.
 
 ## Compilar y verificar
 
@@ -31,6 +31,8 @@ pnpm --filter @cmtv/roku build
 ```
 
 El ZIP queda en `apps/roku/dist/cmtv-iptv-roku.zip`. El simulador prueba el parser, el perfil Xtream, los formatos, la clasificación y la búsqueda del catálogo. Para validar en Roku, instala el ZIP, carga la lista, recorre las tres secciones, busca un título, reproduce y vuelve con **Atrás**. Para una prueba sin proveedor, sirve el HLS sintético del [laboratorio](../../docs/11-requisitos-publicacion.md#fixtures-de-laboratorio) desde un origen en tu red y ábrelo por URL. Registra modelo, versión de Roku OS y el resultado de cada acción.
+
+Para la prevalidación de Roku, comprueba el icono y la pantalla de arranque en HD y FHD, el teclado de contraseña con voz y el regreso al inicio de Roku al pulsar **Atrás** desde el catálogo. En la consola de BrightScript, registra `AppDialogInitiate`, `AppDialogComplete` y `AppLaunchComplete` durante el primer acceso. Mide la respuesta con una lista pequeña y otra grande de laboratorio, incluida una respuesta lenta que deba mostrar resultados parciales o permitir reintentar.
 
 La pantalla de acceso usa el [logotipo de Cuentas México](images/cuentas-mexico.png) proporcionado por el propietario. El encabezado del catálogo retoma su mosaico verde, blanco y rojo. El fondo del catálogo [costa-cmtv.jpg](images/costa-cmtv.jpg) se creó con ImageGen integrado. Las tarjetas se trazan en SceneGraph con nombres y categorías de la lista.
 

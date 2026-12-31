@@ -56,7 +56,7 @@
                 <Label id="settingsStatus" translation="[6,541]" width="522" height="88" wrap="true" color="0xdce4deff" font="font:SmallSystemFont" />
             </Group>
         </Group>
-        <Timer id="playlistDeadline" duration="50" repeat="false" />
+        <Timer id="playlistDeadline" duration="10" repeat="false" />
         <Video id="player" width="1280" height="720" visible="false" />
     </children>
 </component>
