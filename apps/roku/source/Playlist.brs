@@ -183,6 +183,8 @@ function CmtvPlaylistReader(address as string, allowHttp as boolean, limit as in
         offset: 0
         discardLine: false
         blockSize: 64 * 1024
+        blocksPerRead: 0
+        readAvailableLines: false
         timer: invalid
         timeoutMs: 0
         readBytes: CmtvReadPlaylistBytes
@@ -205,6 +207,7 @@ function CmtvReadPlaylistBlocks(reader as object, file as string, available as i
     blockSize = reader.blockSize
     readBytes = reader.readBytes
     decodeBytes = reader.decodeBytes
+    blocks = 0
     while reader.offset < available
         if reader.timer <> invalid
             if reader.timer.TotalMilliseconds() >= reader.timeoutMs then return CmtvPlaylistTimeout(reader.parser)
@@ -212,7 +215,7 @@ function CmtvReadPlaylistBlocks(reader as object, file as string, available as i
         length = available - reader.offset
         if length >= blockSize
             length = blockSize
-        else if not complete
+        else if not complete and not reader.readAvailableLines
             exit while
         end if
 
@@ -230,6 +233,7 @@ function CmtvReadPlaylistBlocks(reader as object, file as string, available as i
         end if
 
         if boundary = 0
+            if length < blockSize then exit while
             if not reader.parser.headerSeen then return { status: "invalid" }
             reader.offset += length
             reader.parser.metadata = invalid
@@ -256,8 +260,18 @@ function CmtvReadPlaylistBlocks(reader as object, file as string, available as i
             end if
             reader.offset += boundary
         end if
+        blocks++
+        if reader.blocksPerRead > 0 and blocks >= reader.blocksPerRead then exit while
     end while
     return invalid
+end function
+
+function CmtvPlaylistEntriesSince(entries as object, published as integer) as object
+    batch = []
+    for index = published to entries.Count() - 1
+        batch.Push(entries[index])
+    end for
+    return batch
 end function
 
 function CmtvParsePlaylist(body as string, address as string, allowHttp as boolean, limit as integer) as object

@@ -56,6 +56,7 @@ sub Main()
     Check("Catalog accepts BOM and CRLF", CmtvParsePlaylist(windowsList, hlsAddress, false, 100).entries.Count() = 1)
     CheckCatalogSections()
     CheckPlaylistBlocks()
+    CheckProgressiveCatalog()
     CheckLoginDraft()
     CheckBackNavigation()
     CheckDeepLinks()
@@ -135,6 +136,81 @@ sub CheckPlaylistBlocks()
     reader.timeoutMs = 40000
     result = CmtvReadPlaylistBlocks(reader, file, Len(m.playlistFixture), true)
     Check("Deadline before any playable entry returns a timeout", result.status = "timeout" and reader.offset = 0)
+
+    reader = CmtvPlaylistReader(address, false, 10)
+    reader.readBytes = ReadFixtureBytes
+    reader.decodeBytes = DecodeFixtureBytes
+    reader.readAvailableLines = true
+    visibleBytes = Len(header + first) + 5
+    result = CmtvReadPlaylistBlocks(reader, file, visibleBytes, false)
+    Check("First entry is available before the transfer finishes or fills a block", result = invalid and reader.parser.entries.Count() = 1)
+    Check("Reader leaves the unfinished line for the next pass", reader.offset = Len(header + first))
+    firstBatch = CmtvPlaylistEntriesSince(reader.parser.entries, 0)
+    result = CmtvReadPlaylistBlocks(reader, file, Len(m.playlistFixture), true)
+    tail = CmtvPlaylistEntriesSince(reader.parser.entries, firstBatch.Count())
+    Check("Later reads preserve the original batch and send only new entries", firstBatch.Count() = 1 and tail.Count() = 1 and tail[0].title = "Canal dos")
+end sub
+
+sub CheckProgressiveCatalog()
+    button = {
+        translation: [0, 0]
+        minWidth: 100
+        focused: false
+        SetFocus: sub(gain as boolean)
+            m.focused = gain
+        end sub
+    }
+    m.catalog = []
+    m.catalogLimited = false
+    m.sections = ["tv", "movies", "series"]
+    m.navigation = [button]
+    m.activeSection = {}
+    m.query = ""
+    m.channels = {}
+    m.deadline = {}
+    m.task = { requestId: 2 }
+    m.launchComplete = true
+    m.pendingLink = invalid
+    m.playing = false
+    m.settingsPanel = { visible: true }
+    m.browser = { visible: false }
+    m.status = {}
+    m.settingsStatus = {}
+    m.heroTitle = {}
+    m.heroCategory = {}
+    m.primaryButton = {}
+    first = { title: "Canal uno", group: "Canales", section: "tv" }
+    second = { title: "Canal dos", group: "Canales", section: "tv" }
+    movie = { title: "Película", group: "Estrenos", section: "movies" }
+    event = {
+        node: { requestId: 2 }
+        payload: { status: "batch", entries: [first] }
+        GetRoSGNode: function() as object
+            return m.node
+        end function
+        GetData: function() as object
+            return m.payload
+        end function
+    }
+    OnPlaylist(event)
+    Check("First batch opens the browser while the task is active", m.browser.visible and not m.settingsPanel.visible and m.task <> invalid)
+    Check("The first entry is navigable while synchronizing", CatalogEntry([0, 0]).title = first.title)
+    m.channels.jumpToRowItem = [0, 2]
+    button.focused = false
+    m.playing = true
+    m.browser.visible = false
+    event.payload.entries = [second, movie]
+    OnPlaylist(event)
+    Check("Background updates preserve playback and focus", m.playing and not m.browser.visible and not button.focused and m.channels.jumpToRowItem[1] = 2)
+    Check("Existing rows keep their positions as entries are appended", CatalogEntry([0, 0]).title = first.title and CatalogEntry([0, 1]).title = second.title)
+    Check("A later batch populates the other sections", m.catalog.Count() = 3 and m.visibleCount = 2)
+    event.node.requestId = 1
+    OnPlaylist(event)
+    Check("Stale updates are ignored", m.catalog.Count() = 3)
+    event.node.requestId = 2
+    event.payload = { status: "network" }
+    OnPlaylist(event)
+    Check("A background failure preserves the loaded catalog", m.task = invalid and m.catalogLimited and m.playing and m.catalog.Count() = 3)
 end sub
 
 function ReadFixtureBytes(file as string, offset as integer, length as integer) as object

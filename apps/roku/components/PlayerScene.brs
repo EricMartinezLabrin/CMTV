@@ -69,6 +69,12 @@ sub ShowLogin()
 end sub
 
 sub OpenSettings()
+    if m.task <> invalid and m.catalog.Count() > 0
+        CancelPlaylist()
+        m.catalogLimited = true
+        m.pendingLink = invalid
+        UpdateCatalogStatus()
+    end if
     m.externalMode = m.credentials.username <> "" or m.credentials.server <> ""
     ShowLogin()
 end sub
@@ -147,6 +153,7 @@ sub OnPrimary()
     if m.featured = invalid
         OpenSettings()
     else
+        m.pendingLink = invalid
         PlayEntry(m.featured)
     end if
 end sub
@@ -262,6 +269,7 @@ sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     if m.task <> invalid then return
     m.catalog = []
     m.visibleRows = []
+    m.catalogLimited = false
     m.channels.content = CreateObject("roSGNode", "ContentNode")
     UpdateFeature(invalid)
     SetStatus("Cargando lista…")
@@ -278,6 +286,7 @@ sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     end if
     task.ObserveField("result", "OnPlaylist")
     m.task = task
+    m.deadline.duration = 100
     m.deadline.control = "start"
     task.control = "run"
 end sub
@@ -285,6 +294,12 @@ end sub
 sub OnPlaylistDeadline()
     if m.task = invalid then return
     CancelPlaylist()
+    if m.catalog.Count() > 0
+        m.catalogLimited = true
+        m.pendingLink = invalid
+        UpdateCatalogStatus()
+        return
+    end if
     SetStatus("La app agotó el tiempo de carga. Pulsa Iniciar sesión para reintentar.")
     m.loginButton.SetFocus(true)
 end sub
@@ -295,7 +310,7 @@ sub CancelPlaylist()
     m.task = invalid
     if task <> invalid
         task.UnobserveField("result")
-        task.control = "stop"
+        task.cancelled = true
     end if
 end sub
 
@@ -303,26 +318,39 @@ sub OnPlaylist(event as object)
     if m.task = invalid then return
     if event.GetRoSGNode().requestId <> m.task.requestId then return
     result = event.GetData()
-    m.deadline.control = "stop"
-    m.task = invalid
-    if result.status = "ok"
-        m.catalog = result.entries
-        m.catalogLimited = result.limited
-        available = {}
-        for each entry in m.catalog
-            available[entry.section] = true
+    syncing = result.status = "batch"
+    if not syncing
+        m.deadline.control = "stop"
+        m.task = invalid
+    end if
+    if syncing or result.status = "ok"
+        firstBatch = m.catalog.Count() = 0
+        for each entry in result.entries
+            m.catalog.Push(entry)
         end for
-        for index = 0 to m.sections.Count() - 1
-            if available.DoesExist(m.sections[index])
-                m.sectionIndex = index
-                exit for
+        if firstBatch
+            OpenLoadedCatalog()
+            if syncing
+                m.deadline.control = "stop"
+                m.deadline.duration = 310
+                m.deadline.control = "start"
             end if
-        end for
-        m.settingsPanel.visible = false
-        m.browser.visible = true
-        if not m.launchComplete then m.top.SignalBeacon("AppDialogComplete")
-        ShowCatalog("")
-        if not PlayPendingLink() then CompleteLaunch()
+        else
+            AppendCatalogRows(result.entries)
+        end if
+        if not syncing then m.catalogLimited = result.limited
+        UpdateCatalogStatus()
+        if syncing
+            CompleteLaunch()
+        else
+            if not PlayPendingLink() then CompleteLaunch()
+        end if
+        return
+    end if
+    if m.catalog.Count() > 0
+        m.catalogLimited = true
+        m.pendingLink = invalid
+        UpdateCatalogStatus()
         return
     end if
     messages = {
@@ -341,9 +369,27 @@ sub OnPlaylist(event as object)
     m.loginButton.SetFocus(true)
 end sub
 
+sub OpenLoadedCatalog()
+    available = {}
+    for each entry in m.catalog
+        available[entry.section] = true
+    end for
+    for index = 0 to m.sections.Count() - 1
+        if available.DoesExist(m.sections[index])
+            m.sectionIndex = index
+            exit for
+        end if
+    end for
+    m.settingsPanel.visible = false
+    m.browser.visible = true
+    if not m.launchComplete then m.top.SignalBeacon("AppDialogComplete")
+    ShowCatalog("")
+end sub
+
 sub OnDeepLink()
     args = m.top.deepLink
     m.pendingLink = CmtvParseDeepLink(args)
+    if m.task <> invalid then return
     if m.settingsPanel.visible and m.catalog.Count() = 0
         if m.task = invalid and m.pendingLink <> invalid then SetStatus("Carga tu lista autorizada para abrir el contenido solicitado.")
         return
@@ -394,36 +440,65 @@ sub ShowCatalog(query as string)
     end if
     m.activeSection.translation = [focus.translation[0], 74]
     m.activeSection.width = focus.minWidth
-    m.visibleRows = CmtvCatalogRows(m.catalog, m.query, section)
-    root = CreateObject("roSGNode", "ContentNode")
-    total = 0
-    for each category in m.visibleRows
-        row = root.CreateChild("ContentNode")
-        row.title = category.label
-        for each entry in category.entries
-            row.CreateChild("ContentNode").title = entry.title
-            total++
-        end for
-    end for
-    m.channels.content = root
-    note = ""
-    if m.catalogLimited then note = "  ·  Lista parcial"
-    if total > 0
-        m.channels.jumpToRowItem = [0, 0]
-        UpdateFeature(m.visibleRows[0].entries[0])
-        if m.query <> "" then m.heroCategory.text = "Búsqueda: " + Left(m.query, 65)
-        SetStatus(total.ToStr() + " resultados" + note)
-    else
-        UpdateFeature(invalid)
-        if m.query = ""
-            m.heroTitle.text = CmtvSectionLabel(section)
-            SetStatus("Sin contenido compatible en esta sección." + note)
-        else
-            m.heroTitle.text = "Sin resultados"
-            SetStatus("Pulsa Buscar para cambiar el texto." + note)
-        end if
-    end if
+    m.catalogSection = section
+    m.visibleRows = []
+    m.visibleCount = 0
+    m.rowIndexes = {}
+    m.catalogRoot = CreateObject("roSGNode", "ContentNode")
+    UpdateFeature(invalid)
+    AppendCatalogRows(m.catalog)
+    m.channels.content = m.catalogRoot
+    if m.visibleCount > 0 then m.channels.jumpToRowItem = [0, 0]
+    if m.visibleCount > 0 and m.query <> "" then m.heroCategory.text = "Búsqueda: " + Left(m.query, 65)
+    UpdateCatalogStatus()
     focus.SetFocus(true)
+end sub
+
+sub AppendCatalogRows(entries as object)
+    for each category in CmtvCatalogRows(entries, m.query, m.catalogSection)
+        key = LCase(category.label)
+        index = m.rowIndexes.Lookup(key)
+        newRow = index = invalid
+        if newRow
+            index = m.visibleRows.Count()
+            m.rowIndexes[key] = index
+            row = CreateObject("roSGNode", "ContentNode")
+            row.title = category.label
+            m.visibleRows.Push({ entries: [], node: row })
+        end if
+        current = m.visibleRows[index]
+        children = []
+        for each entry in category.entries
+            current.entries.Push(entry)
+            item = CreateObject("roSGNode", "ContentNode")
+            item.title = entry.title
+            children.Push(item)
+            m.visibleCount++
+        end for
+        current.node.AppendChildren(children)
+        if newRow then m.catalogRoot.AppendChild(current.node)
+    end for
+    if m.featured = invalid and m.visibleCount > 0
+        UpdateFeature(m.visibleRows[0].entries[0])
+    end if
+end sub
+
+sub UpdateCatalogStatus()
+    if m.visibleCount > 0
+        message = m.visibleCount.ToStr() + " resultados"
+    else if m.query = ""
+        m.heroTitle.text = CmtvSectionLabel(m.catalogSection)
+        message = "Sin contenido compatible en esta sección."
+    else
+        m.heroTitle.text = "Sin resultados"
+        message = "Pulsa Buscar para cambiar el texto."
+    end if
+    if m.task <> invalid
+        message = message + "  ·  Sincronizando lista…"
+    else if m.catalogLimited
+        message = message + "  ·  Lista parcial"
+    end if
+    SetStatus(message)
 end sub
 
 sub FocusCatalogMenu()
@@ -484,7 +559,10 @@ end sub
 
 sub OnChannel(event as object)
     entry = CatalogEntry(event.GetData())
-    if entry <> invalid then PlayEntry(entry)
+    if entry <> invalid
+        m.pendingLink = invalid
+        PlayEntry(entry)
+    end if
 end sub
 
 sub PlayEntry(entry as object)
