@@ -32,6 +32,8 @@ sub init()
     m.playing = false
     m.task = invalid
     m.launchComplete = false
+    m.pendingLink = invalid
+    m.linkedReplacement = invalid
 
     m.usernameButton.ObserveField("buttonSelected", "EditUsername")
     m.passwordButton.ObserveField("buttonSelected", "EditPassword")
@@ -90,6 +92,7 @@ end sub
 
 sub ClearLoginDraft()
     if m.task <> invalid then return
+    m.pendingLink = invalid
     m.externalMode = false
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
@@ -317,12 +320,9 @@ sub OnPlaylist(event as object)
         end for
         m.settingsPanel.visible = false
         m.browser.visible = true
+        if not m.launchComplete then m.top.SignalBeacon("AppDialogComplete")
         ShowCatalog("")
-        if not m.launchComplete
-            m.top.SignalBeacon("AppDialogComplete")
-            m.top.SignalBeacon("AppLaunchComplete")
-            m.launchComplete = true
-        end if
+        if not PlayPendingLink() then CompleteLaunch()
         return
     end if
     messages = {
@@ -338,6 +338,48 @@ sub OnPlaylist(event as object)
     if message = invalid then message = "No se pudo procesar la lista. Puedes reintentar."
     SetStatus(message)
     ShowLogin()
+end sub
+
+sub OnDeepLink()
+    args = m.top.deepLink
+    m.pendingLink = CmtvParseDeepLink(args)
+    if m.settingsPanel.visible and m.catalog.Count() = 0
+        if m.task = invalid and m.pendingLink <> invalid then SetStatus("Carga tu lista autorizada para abrir el contenido solicitado.")
+        return
+    end if
+
+    if not PlayPendingLink()
+        if m.playing then StopPlayback("")
+        if m.top.dialog <> invalid then m.top.dialog.close = true
+        m.settingsPanel.visible = false
+        m.browser.visible = true
+        ShowCatalog("")
+        SetStatus("El contenido solicitado no está disponible en esta lista.")
+    end if
+end sub
+
+function PlayPendingLink() as boolean
+    link = m.pendingLink
+    m.pendingLink = invalid
+    if link = invalid then return false
+    entry = CmtvResolveDeepLink(m.catalog, link)
+    if entry = invalid then return false
+
+    if m.top.dialog <> invalid then m.top.dialog.close = true
+    m.settingsPanel.visible = false
+    if m.playing
+        m.linkedReplacement = entry
+        m.player.control = "stop"
+    else
+        PlayEntry(entry)
+    end if
+    return true
+end function
+
+sub CompleteLaunch()
+    if m.launchComplete then return
+    m.top.SignalBeacon("AppLaunchComplete")
+    m.launchComplete = true
 end sub
 
 sub ShowCatalog(query as string)
@@ -461,6 +503,17 @@ end sub
 sub OnPlaybackState(event as object)
     if not m.playing then return
     state = event.GetData()
+    if state <> m.player.state then return
+    if m.linkedReplacement <> invalid
+        if state = "stopped" or state = "finished" or state = "error"
+            entry = m.linkedReplacement
+            m.linkedReplacement = invalid
+            m.playing = false
+            PlayEntry(entry)
+        end if
+        return
+    end if
+    if state = "playing" then CompleteLaunch()
     if state = "error"
         StopPlayback("No se pudo reproducir. Comprueba el formato y el acceso con tu proveedor.")
     else if state = "finished"
@@ -470,12 +523,14 @@ end sub
 
 sub StopPlayback(message as string)
     m.playing = false
+    m.linkedReplacement = invalid
     m.player.control = "stop"
     m.player.content = invalid
     m.player.visible = false
     m.browser.visible = true
     SetStatus(message)
     m.channels.SetFocus(true)
+    CompleteLaunch()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

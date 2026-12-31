@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="PlayerScene" extends="Scene">
+    <interface>
+        <field id="deepLink" type="assocarray" alwaysNotify="true" onChange="OnDeepLink" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/DeepLink.brs" />
     <script type="text/brightscript" uri="pkg:/source/Playlist.brs" />
     <script type="text/brightscript" uri="pkg:/components/PlayerScene.brs" />
     <children>

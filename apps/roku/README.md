@@ -34,6 +34,24 @@ El ZIP queda en `apps/roku/dist/cmtv-iptv-roku.zip`. El simulador prueba el pars
 
 Para la prevalidación de Roku, comprueba el icono y la pantalla de arranque en HD y FHD, el teclado de contraseña con voz y el regreso al inicio de Roku al pulsar **Atrás** desde el catálogo. En la consola de BrightScript, registra `AppDialogInitiate`, `AppDialogComplete` y `AppLaunchComplete` durante el primer acceso. Mide la respuesta con una lista pequeña y otra grande de laboratorio, incluida una respuesta lenta que deba mostrar resultados parciales o permitir reintentar.
 
+## Enlaces directos y Direct to Play
+
+El cliente 0.1.9 acepta `contentId` y `mediaType` al iniciarse y mediante `roInput` con la app abierta. Un enlace recibido antes del acceso se conserva hasta que el usuario carga la lista. La reproducción se resuelve en la lista activa por ID y tipo. El enlace nunca se usa como URL de reproducción.
+
+En una lista M3U administrada por CMTV, añade un `cmtv-id` estable y único a cada entrada que se vaya a vincular. Usa entre 1 y 128 caracteres ASCII alfanuméricos, guion o guion bajo, con un primer carácter alfanumérico. Los IDs distinguen mayúsculas y minúsculas. El cliente admite `livefeed` para canales, `movie` para películas y `episode` para episodios individuales. Evita derivar IDs de credenciales, URLs, nombres o posiciones en la lista.
+
+Para verificar el flujo en hardware con contenido sintético, añade una entrada como esta a una lista propia servida desde un origen de laboratorio. Sustituye la dirección reservada por la URL del fixture HLS en ese origen.
+
+```m3u
+#EXTM3U
+#EXTINF:-1 cmtv-id="cmtv-lab-tv",Canal sintético CMTV
+https://lab.example.invalid/patron-cmtv.m3u8
+```
+
+En el [probador de enlaces de Roku](https://developer.roku.com/dev/docs/implementing-deep-linking#testing-deep-linking-in-the-app), usa `cmtv-lab-tv` y `livefeed`. Prueba **Launch** con la app cerrada y carga la lista de laboratorio cuando aparezca el formulario. Prueba **Input** con la app abierta, con y sin un video en reproducción. Repite con un ID desconocido, un tipo incorrecto y un ID duplicado. Registra si el dispositivo reproduce la entrada correcta o vuelve al catálogo.
+
+El HLS abierto por URL directa y las listas externas sin `cmtv-id` se reproducen desde el catálogo. Para la voz desde el inicio de Roku falta integrar el catálogo público autorizado con Roku Search y, según la modalidad aprobada, comunicar el estado de autenticación. La selección por ID de serie y la reanudación de VOD siguen pendientes.
+
 La pantalla de acceso usa el [logotipo de Cuentas México](images/cuentas-mexico.png) proporcionado por el propietario. El encabezado del catálogo retoma su mosaico verde, blanco y rojo. El fondo del catálogo [costa-cmtv.jpg](images/costa-cmtv.jpg) se creó con ImageGen integrado. Las tarjetas se trazan en SceneGraph con nombres y categorías de la lista.
 
 > Use case: photorealistic-natural. Asset: 16:9 background for the CMTV television app home screen. Wide cinematic photograph of a rugged coast at blue hour, with deep navy sea, an atmospheric teal band near the horizon, and a prominent dark cliff on the far right. The left half is deep, nearly solid midnight blue with soft low-contrast texture so white overlay text will be easy to read. Keep the brightest details in the upper right and the bottom dark. Sophisticated, restrained grading, realistic photography, no people, no text, no graphics, no logos, no watermarks.

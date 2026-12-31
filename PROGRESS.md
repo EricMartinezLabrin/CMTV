@@ -6,7 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| ROKU-01 | Bloqueada | ZIP 0.1.8 con pruebas locales y primeras correcciones de precertificación | Medir arranque y carga, y comprobar controles y reproducción en Roku físico |
+| ROKU-01 | Bloqueada | ZIP 0.1.9 con enlaces directos y recepción de Direct to Play en el cliente | Probar en Roku físico y confirmar el catálogo y la modalidad con Roku |
 
 ## P0-01
 
@@ -60,5 +60,7 @@ Alcance en `apps/roku`: ZIP de desarrollo, acceso directo Xtream mediante lista 
 - El commit base `96b22a9` corrige los errores de sintaxis observados durante la preparación de la 0.1.8. La revisión de precertificación de ROKU-01 abarca escena, descarga, manifiesto, imágenes y pruebas BrightScript. La escena usa teclado estándar con voz, registra las señales del primer acceso y devuelve al inicio de Roku con **Atrás** desde el catálogo principal. El lector comprueba un plazo de 8 segundos y la escena tiene un límite de espera de 10 segundos. El manifiesto incluye pantalla de arranque e iconos HD y FHD. El cambio de espera puede devolver catálogos parciales en conexiones lentas. Quedan pendientes el hardware físico, los enlaces directos, las funciones de VOD largo, la elegibilidad del flujo externo y la revisión oficial de Roku.
 
 - Verificación de precertificación: pasaron `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build`, además de lint, test y build directo de `@cmtv/roku`. El ZIP 0.1.8 pasó la comprobación de integridad y contiene las cuatro imágenes RGB opacas con las dimensiones declaradas. El simulador comprobó el regreso desde ajustes y reproducción, la salida desde el catálogo y la alternancia de visibilidad de contraseña.
+
+- La 0.1.9 amplía ROKU-01 sobre `c47968d`, con P0-01 y P0-04 completadas. Los cambios abarcan el arranque, el manifiesto, la escena y el parser. El cliente recibe `contentId` y `mediaType` al arrancar y mediante `roInput` en primer plano, y resuelve canales, películas y episodios que tengan un `cmtv-id` en la lista activa. Las pruebas cubren parámetros ausentes o inválidos, catálogo vacío, ID duplicado, tipo incorrecto, espera hasta cargar la lista y sustitución de un video en curso. Pasaron `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y lint, test y build de `@cmtv/roku` sin caché. El ZIP pasó la comprobación de integridad y contiene el indicador `supports_input_launch=1` y el módulo de enlaces. Faltan las pruebas físicas, integración pública con Roku Search, autenticación de Roku cuando corresponda, enlaces de serie y reanudación de VOD. Confirmar con Roku si admite el flujo externo antes de enviar el paquete a certificación.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

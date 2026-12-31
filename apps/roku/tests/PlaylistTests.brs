@@ -58,6 +58,7 @@ sub Main()
     CheckPlaylistBlocks()
     CheckLoginDraft()
     CheckBackNavigation()
+    CheckDeepLinks()
     print "CMTV playlist tests passed"
 end sub
 
@@ -179,6 +180,7 @@ sub CheckBackNavigation()
         end sub
     }
     m.playing = false
+    m.launchComplete = true
     m.browser = { visible: true }
     m.settingsPanel = { visible: false }
     m.query = ""
@@ -198,6 +200,48 @@ sub CheckBackNavigation()
     m.settingsPanel.visible = true
     m.browser.visible = false
     Check("Back from provider settings restores the catalog", onKeyEvent("back", true) and m.browser.visible and not m.settingsPanel.visible)
+end sub
+
+sub CheckDeepLinks()
+    address = "https://provider.example.invalid/"
+    quote = Chr(34)
+    newline = Chr(10)
+    playlist = "#EXTM3U" + newline
+    playlist += "#EXTINF:-1 cmtv-id=" + quote + "lab-tv" + quote + ",Canal" + newline + address + "live/u/p/1.m3u8" + newline
+    playlist += "#EXTINF:-1 cmtv-id=" + quote + "lab-movie" + quote + ",Película" + newline + address + "movie/u/p/2.mp4" + newline
+    playlist += "#EXTINF:-1 cmtv-id=" + quote + "lab-episode" + quote + ",Episodio" + newline + address + "series/u/p/3.mp4" + newline
+    playlist += "#EXTINF:-1,Sin ID" + newline + address + "movie/u/p/4.mp4" + newline
+    entries = CmtvParsePlaylist(playlist, address + "list.m3u", false, 10).entries
+
+    link = CmtvParseDeepLink({ ContentID: "lab-tv", MEDIATYPE: "livefeed" })
+    Check("Roku keys are case insensitive", link <> invalid and link.contentId = "lab-tv")
+    Check("Live feed resolves to the loaded stream", CmtvResolveDeepLink(entries, link).url = address + "live/u/p/1.m3u8")
+    movie = CmtvParseDeepLink({ contentId: "lab-movie", mediaType: "movie" })
+    Check("Movie resolves in the active catalog", CmtvResolveDeepLink(entries, movie).title = "Película")
+    episode = CmtvParseDeepLink({ contentId: "lab-episode", mediaType: "episode" })
+    Check("Episode resolves in the active catalog", CmtvResolveDeepLink(entries, episode).title = "Episodio")
+    Check("Missing catalog does not grant playback", CmtvResolveDeepLink([], movie) = invalid)
+    Check("A mismatched media type is rejected", CmtvResolveDeepLink(entries, { contentId: "lab-tv", mediaType: "movie" }) = invalid)
+    Check("Content IDs are case sensitive", CmtvResolveDeepLink(entries, { contentId: "LAB-TV", mediaType: "livefeed" }) = invalid)
+    Check("An unmarked catalog entry has no link ID", entries[3].contentId = "")
+    entries.Push(entries[0])
+    Check("An ambiguous ID does not silently select one item", CmtvResolveDeepLink(entries, link) = invalid)
+    Check("Deep links reject URLs and missing parameters", CmtvParseDeepLink({ contentId: address, mediaType: "livefeed" }) = invalid and CmtvParseDeepLink({ contentId: "lab-tv" }) = invalid)
+    Check("Unmapped series and transport commands are excluded", CmtvParseDeepLink({ contentId: "lab-series", mediaType: "series" }) = invalid and CmtvParseDeepLink({ type: "transport", command: "play" }) = invalid)
+    Check("The input gate separates malformed links from unrelated transport events", CmtvIsDeepLinkRequest({ MEDIATYPE: "livefeed" }) and not CmtvIsDeepLinkRequest({ type: "transport", command: "play" }))
+
+    m.top = { deepLink: { contentId: "lab-movie", mediaType: "movie" }, dialog: invalid }
+    m.settingsPanel = { visible: true }
+    m.catalog = []
+    m.task = invalid
+    m.playing = false
+    OnDeepLink()
+    Check("Initial link waits for the user to load a catalog", m.pendingLink <> invalid and m.settingsPanel.visible and not m.playing)
+    m.catalog = entries
+    m.playing = true
+    m.player = { control: "play" }
+    OnDeepLink()
+    Check("A running app queues the authorized match before stopping the previous video", m.pendingLink = invalid and m.linkedReplacement.title = "Película" and m.player.control = "stop")
 end sub
 
 sub Check(label as string, passed as boolean)

@@ -70,15 +70,20 @@ function CmtvPlaylistMetadata(line as string) as object
             group = "Canales"
             quote = Chr(34)
             attribute = CreateObject("roRegex", "[ \t]group-title=" + quote + "([^" + quote + "]*)" + quote, "i")
-            match = attribute.Match(Left(line, index - 1))
+            attributes = Left(line, index - 1)
+            match = attribute.Match(attributes)
             if match.Count() > 1
                 name = match[1].Trim()
                 if name <> "" and Instr(1, name, "://") = 0 then group = Left(name, 80)
             end if
-            return { title: Left(title, 160), group: group }
+            linkAttribute = CreateObject("roRegex", "[ \t]cmtv-id=" + quote + "([A-Za-z0-9][A-Za-z0-9_-]{0,127})" + quote, "i")
+            link = linkAttribute.Match(attributes)
+            contentId = ""
+            if link.Count() > 1 then contentId = link[1]
+            return { title: Left(title, 160), group: group, contentId: contentId }
         end if
     end for
-    return { title: "", group: "Canales" }
+    return { title: "", group: "Canales", contentId: "" }
 end function
 
 function CmtvPlaylistParser(address as string, allowHttp as boolean, limit as integer) as object
@@ -127,7 +132,7 @@ function CmtvFeedPlaylist(parser as object, body as string) as dynamic
                 end if
             else if parser.hls.IsMatch(line)
                 section = CmtvEntrySection(parser, parser.address, "hls", "Canales")
-                entry = { title: "Reproducir HLS", group: "Canales", url: parser.address, format: "hls", section: section }
+                entry = { title: "Reproducir HLS", group: "Canales", url: parser.address, format: "hls", section: section, contentId: "" }
                 return { status: "ok", entries: [entry], limited: false }
             else if Left(UCase(line), 8) = "#EXTINF:"
                 parser.metadata = CmtvPlaylistMetadata(line)
@@ -137,14 +142,14 @@ function CmtvFeedPlaylist(parser as object, body as string) as dynamic
                     if format <> ""
                         if parser.entries.Count() >= parser.limit then return CmtvFinishPlaylist(parser, true)
                         metadata = parser.metadata
-                        if metadata = invalid then metadata = { title: "", group: "Canales" }
+                        if metadata = invalid then metadata = { title: "", group: "Canales", contentId: "" }
                         section = CmtvEntrySection(parser, line, format, metadata.group)
                         count = parser.sectionCounts[section]
                         if parser.sectionLimits <> invalid and count >= parser.sectionLimits[section]
                             parser.limited = true
                         else
                             if metadata.title = "" then metadata.title = "Entrada " + (parser.entries.Count() + 1).ToStr()
-                            parser.entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format, section: section })
+                            parser.entries.Push({ title: metadata.title, group: metadata.group, url: line, format: format, section: section, contentId: metadata.contentId })
                             parser.sectionCounts[section] = count + 1
                         end if
                     end if
