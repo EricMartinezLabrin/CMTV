@@ -5,10 +5,9 @@ umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 scratch="$(mktemp -d)"
 project="cmtv-staging-test-$(openssl rand -hex 6)"
-export CMTV_STAGING_SECRETS_DIR="$scratch/secrets"
 
 compose() {
-  docker compose --env-file /dev/null --project-name "$project" --file compose.staging.yml "$@"
+  docker compose --env-file /dev/null --project-name "$project" --file docker-compose.yml "$@"
 }
 
 cleanup() {
@@ -19,11 +18,7 @@ cleanup() {
     compose logs --tail 25 || true
   fi
   compose down --volumes || status=1
-  rm -f -- "$scratch"/{backup.dump,backup.sha256} \
-    "$CMTV_STAGING_SECRETS_DIR"/{postgres_password,postgres_app_password,redis_password,redis_acl}
-  if [[ -d "$CMTV_STAGING_SECRETS_DIR" ]]; then
-    rmdir -- "$CMTV_STAGING_SECRETS_DIR"
-  fi
+  rm -f -- "$scratch"/{backup.dump,backup.sha256}
   rmdir -- "$scratch"
   exit "$status"
 }
@@ -31,7 +26,6 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-bash infra/dokploy/init-staging-secrets.sh "$CMTV_STAGING_SECRETS_DIR"
 compose config --quiet
 compose up --build --wait --wait-timeout 150
 
@@ -59,6 +53,11 @@ done
 api_container="$(compose ps -q cmtv-api)"
 test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$api_container")" = 0
 test "$(compose exec -T cmtv-api id -u)" != 0
+for service in init-secrets migrate cmtv-api postgres redis; do
+  container="$(compose ps -aq "$service")"
+  test -n "$container"
+  test -z "$(docker inspect --format '{{range .Mounts}}{{if eq .Type "bind"}}bind{{end}}{{end}}' "$container")"
+done
 api_image="$(docker inspect --format '{{.Image}}' "$api_container")"
 docker run --rm --network "${project}_default" --entrypoint node "$api_image" -e '
   const dns = require("node:dns").promises
@@ -94,6 +93,10 @@ psql --dbname cmtv_staging --command "
   INSERT INTO \"AuditEvent\" (id, action, \"resourceType\", \"resourceId\", result)
   VALUES ('41762ba2-c809-4a86-ba24-bc5cc793a0b0', 'fixture.backup', 'staging', 'restorable', 'ok');
 "
+# Simulate a fresh Dokploy rollout with the existing volumes.
+compose up --force-recreate --wait --wait-timeout 120
+health live 200
+health ready 200
 compose exec -T postgres pg_dump --format=custom --username cmtv cmtv_staging > "$scratch/backup.dump"
 (
   cd "$scratch"
@@ -111,4 +114,4 @@ test "$restored_marker" = ok
 migrations='SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL'
 test "$(psql --dbname cmtv_restore_drill --command "$migrations")" = \
   "$(psql --dbname cmtv_staging --command "$migrations")"
-printf '%s\n' 'Staging sintético verificado: arranque, caídas, red privada y restauración PostgreSQL.'
+printf '%s\n' 'Staging sintético verificado: primer arranque, redes privadas, redespliegue y restauración.'

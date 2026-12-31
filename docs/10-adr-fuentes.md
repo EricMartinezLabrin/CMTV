@@ -49,7 +49,7 @@ Referencias de implementación. [Express](https://expressjs.com/en/guide/error-h
 
 ## ADR 022 — Staging aislado en Dokploy
 
-P0-06 define un servicio Docker Compose en el VPS con instancias y volúmenes exclusivos de staging. PostgreSQL, Redis y el migrador comparten una red interna. Solo la API puede recibir un dominio de Dokploy y accede a PostgreSQL con un rol de lectura para las comprobaciones de P0-05. Los secretos se montan como archivos fuera del repositorio. El migrador usa una imagen separada y aplica las migraciones antes de levantar la API. El servidor local de contenido queda fuera de este despliegue.
+P0-06 define un servicio Docker Compose en el VPS con instancias y volúmenes exclusivos de staging. PostgreSQL, Redis y el migrador comparten una red interna. Solo la API puede recibir un dominio de Dokploy y accede a PostgreSQL con un rol de lectura para las comprobaciones de P0-05. Un servicio sin red genera las credenciales la primera vez y las guarda en volúmenes separados. Los servicios montan en modo de solo lectura las credenciales que les corresponden. El migrador usa una imagen separada y aplica las migraciones antes de levantar la API. Dokploy gestiona el autodespliegue desde la rama seleccionada. El servidor local de contenido queda fuera de este despliegue.
 
 La prueba de CI usa un proyecto desechable sin puertos publicados, verifica el comportamiento al caer Redis y restaura un backup PostgreSQL en otra base del mismo servidor de ensayo. El [procedimiento de staging](../infra/dokploy/README.md) define la ejecución en Dokploy, la verificación externa y el rollback.
 

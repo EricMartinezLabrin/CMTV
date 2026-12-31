@@ -1,4 +1,21 @@
 services:
+  init-secrets:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: init-secrets
+    network_mode: none
+    volumes:
+      - postgres-owner-secret:/run/cmtv-secrets/postgres-owner
+      - postgres-app-secret:/run/cmtv-secrets/postgres-app
+      - redis-secret:/run/cmtv-secrets/redis
+      - postgres-data:/run/cmtv-data/postgres:ro
+      - redis-data:/run/cmtv-data/redis:ro
+    read_only: true
+    mem_limit: 96m
+    cpus: 0.25
+    restart: "no"
+
   cmtv-api:
     build:
       context: .
@@ -11,9 +28,9 @@ services:
         condition: service_healthy
     expose:
       - "3000"
-    secrets:
-      - postgres_app_password
-      - redis_password
+    volumes:
+      - postgres-app-secret:/run/cmtv-secrets/postgres-app:ro
+      - redis-secret:/run/cmtv-secrets/redis:ro
     networks:
       - default
       - data
@@ -39,8 +56,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    secrets:
-      - postgres_password
+    volumes:
+      - postgres-owner-secret:/run/cmtv-secrets/postgres-owner:ro
     networks:
       - data
     mem_limit: 384m
@@ -48,20 +65,24 @@ services:
     restart: "no"
 
   postgres:
-    image: postgres:18.7-trixie
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: postgres
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
     command: ["postgres", "-c", "max_connections=20", "-c", "shared_buffers=96MB"]
     environment:
       POSTGRES_USER: cmtv
       POSTGRES_DB: cmtv_staging
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-    secrets:
-      - postgres_password
-      - postgres_app_password
+      POSTGRES_PASSWORD_FILE: /run/cmtv-secrets/postgres-owner/password
     networks:
       - data
     volumes:
       - postgres-data:/var/lib/postgresql
-      - ./infra/docker/init-staging-postgres.sh:/docker-entrypoint-initdb.d/10-cmtv-app.sh:ro
+      - postgres-owner-secret:/run/cmtv-secrets/postgres-owner:ro
+      - postgres-app-secret:/run/cmtv-secrets/postgres-app:ro
     mem_limit: 512m
     cpus: 0.75
     restart: unless-stopped
@@ -73,19 +94,20 @@ services:
 
   redis:
     image: redis:8.2.13-bookworm
-    command: ["redis-server", "--appendonly", "yes", "--protected-mode", "yes", "--aclfile", "/run/secrets/redis_acl", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
-    secrets:
-      - redis_acl
-      - redis_password
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
+    command: ["redis-server", "--appendonly", "yes", "--protected-mode", "yes", "--aclfile", "/run/cmtv-secrets/redis/users.acl", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     networks:
       - data
     volumes:
       - redis-data:/data
+      - redis-secret:/run/cmtv-secrets/redis:ro
     mem_limit: 192m
     cpus: 0.25
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli --raw ping | grep -qx PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/cmtv-secrets/redis/password) redis-cli --raw ping | grep -qx PONG"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -97,13 +119,6 @@ networks:
 volumes:
   postgres-data:
   redis-data:
-
-secrets:
-  postgres_password:
-    file: ${CMTV_STAGING_SECRETS_DIR:?Indica el directorio de secretos de staging}/postgres_password
-  postgres_app_password:
-    file: ${CMTV_STAGING_SECRETS_DIR:?Indica el directorio de secretos de staging}/postgres_app_password
-  redis_password:
-    file: ${CMTV_STAGING_SECRETS_DIR:?Indica el directorio de secretos de staging}/redis_password
-  redis_acl:
-    file: ${CMTV_STAGING_SECRETS_DIR:?Indica el directorio de secretos de staging}/redis_acl
+  postgres-owner-secret:
+  postgres-app-secret:
+  redis-secret:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 (
   set -euo pipefail
-  CMTV_POSTGRES_APP_PASSWORD="$(cat /run/secrets/postgres_app_password)"
+  CMTV_POSTGRES_APP_PASSWORD="$(cat /run/cmtv-secrets/postgres-app/password)"
   export CMTV_POSTGRES_APP_PASSWORD
   psql -X --quiet --set ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
 \getenv app_password CMTV_POSTGRES_APP_PASSWORD

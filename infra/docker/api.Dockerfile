@@ -27,3 +27,10 @@ COPY --chown=node:node infra/docker/staging-env.mjs /opt/cmtv/staging-env.mjs
 WORKDIR /workspace/packages/db
 USER node
 CMD ["node", "--import=/opt/cmtv/staging-env.mjs", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+
+FROM postgres:18.7-trixie AS postgres
+COPY infra/docker/init-staging-postgres.sh /docker-entrypoint-initdb.d/10-cmtv-app.sh
+
+FROM node:24.24.0-bookworm-slim AS init-secrets
+COPY infra/docker/init-staging-secrets.mjs /opt/cmtv/init-staging-secrets.mjs
+CMD ["node", "/opt/cmtv/init-staging-secrets.mjs"]
