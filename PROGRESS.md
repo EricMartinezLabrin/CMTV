@@ -6,7 +6,8 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| P0-05 | En revisión | Bootstrap HTTP, OpenAPI validado, SDK y [CI de integración verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924559251) en el [PR #6](https://github.com/EricMartinezLabrin/CMTV/pull/6) | Pendiente de fusión. |
+| P0-05 | Completada | [PR #6 fusionado](https://github.com/EricMartinezLabrin/CMTV/pull/6) en `8f62a88` con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924949282) | — |
+| P0-06 | En revisión | [PR #7](https://github.com/EricMartinezLabrin/CMTV/pull/7) con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52929914779) en arranque, redespliegue y restauración | Pendiente de sincronización en Dokploy por el propietario. |
 
 ## P0-01
 
@@ -45,5 +46,13 @@ La dependencia P0-03 está fusionada. El alcance cubre `apps/api`, los contratos
 - La API inicia con Express, valida configuración y genera identificadores de solicitud y registros JSON. El SDK consume los esquemas compartidos. La migración `20261231000100_outbox_correlation` agrega la correlación sin modificar los eventos anteriores ni sus recibos.
 - El 31 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, build, las 35 pruebas unitarias y la validación Prisma y OpenAPI. El proceso compilado devolvió liveness 200 y readiness 503 con servicios inaccesibles, y terminó correctamente con SIGTERM.
 - La [CI del commit `8cb46ff`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924559251) pasó las migraciones desde cero y sobre un snapshot, el diff con el esquema Prisma y la integración con PostgreSQL y Redis. La integración verificó reversión de negocio, reintento de publicación, deduplicación concurrente, aislamiento por consumidor y disponibilidad de la API. El ADR 021 documenta la integración con futuros workers.
+
+## P0-06
+
+El alcance cubre `docker-compose.yml`, `infra/docker` e `infra/dokploy`. P0-05 está fusionada. Se toma como entrada la ruta verificada en P0-02 y la decisión del propietario de mantener el VPS como único punto público y reservar el servidor local para almacenamiento privado. El propietario sincronizará el proyecto en Dokploy. El repositorio debe iniciar el stack y conservar credenciales y datos entre despliegues.
+
+- Pasaron la instalación congelada, lint, typecheck, `pnpm test`, build, empaquetado de producción y validación local de Docker Compose. La [CI del commit `e8ccece`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52927034308) levantó el stack desechable, construyó ambas imágenes y verificó la migración, los reinicios de disponibilidad, los permisos de la API y el aislamiento de PostgreSQL y Redis. El backup superó la comprobación SHA-256. La copia restaurada conservó el registro de prueba y el historial de migraciones.
+- La [CI del commit `58e58fd`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52929914779) validó el primer arranque desde el repositorio, el redespliegue sobre los mismos volúmenes y la restauración con datos conservados. La comprobación local verificó que las credenciales se reutilizan y que la inicialización se detiene ante un volumen de credenciales ausente con datos existentes. La primera sincronización en Dokploy queda a cargo del propietario.
+- A petición del propietario se retira el workflow automático de GitHub Actions del PR. Se conservan las pruebas locales y los scripts del ensayo manual de staging. Dokploy sigue a cargo del autodespliegue.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

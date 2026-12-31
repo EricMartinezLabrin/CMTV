@@ -35,7 +35,7 @@ pnpm test
 pnpm build
 ```
 
-Turborepo ejecuta los scripts de los paquetes del workspace. El paquete inicial `@cmtv/testkit` verifica TypeScript estricto, resolución ESM y compilación de una muestra de prueba, con salida en `packages/testkit/dist/`. Estos comandos funcionan sin servicios, credenciales ni dispositivos externos. El workflow `CI` ejecuta los mismos comandos al abrir o actualizar un pull request.
+Turborepo ejecuta los scripts de los paquetes del workspace. El paquete inicial `@cmtv/testkit` verifica TypeScript estricto, resolución ESM y compilación de una muestra de prueba, con salida en `packages/testkit/dist/`. Estos comandos se ejecutan localmente sin servicios, credenciales ni dispositivos externos.
 
 Consulta [el estado de implementación](PROGRESS.md) antes de iniciar otra tarea del [roadmap](docs/08-roadmap.md).
 
@@ -53,13 +53,15 @@ pnpm --filter @cmtv/db db:seed
 
 Los puertos se publican en loopback. Si alguno está ocupado, define `POSTGRES_PORT` o `REDIS_PORT` en `.env` y ajusta la URL correspondiente. El seed agrega un tenant, un plan inactivo y un título sin publicar. Se limita a bases locales de desarrollo y prueba y puede repetirse sin duplicar filas. Para detener los servicios y conservar sus volúmenes, usa `docker compose -f compose.dev.yml down`.
 
-`pnpm test:db` arranca un proyecto Compose desechable con puertos y volúmenes propios. Aplica las migraciones desde cero, restaura un snapshot sintético del esquema base para probar su actualización y comprueba las restricciones con PostgreSQL real. GitHub Actions ejecuta la misma prueba.
+`pnpm test:db` arranca un proyecto Compose desechable con puertos y volúmenes propios. Aplica las migraciones desde cero, restaura un snapshot sintético del esquema base para probar su actualización y comprueba las restricciones con PostgreSQL real. Ejecuta la prueba bajo demanda en un entorno con Docker.
 
 ## API de desarrollo
 
 Con PostgreSQL migrado y Redis disponibles, ejecuta `pnpm build` y después `node --env-file=.env apps/api/dist/server.js` desde la raíz. La API escucha en `127.0.0.1:3000` por defecto. Puedes configurar `API_HOST` y `API_PORT`. Las peticiones `GET /v1/health/live` y `GET /v1/health/ready` comprueban el proceso HTTP y la disponibilidad del esquema de PostgreSQL y Redis, respectivamente.
 
 El [contrato OpenAPI v1](packages/contracts/openapi/v1.json) se genera con `pnpm --filter @cmtv/contracts build` seguido de `pnpm --filter @cmtv/contracts openapi:generate`. El cliente `CmtvClient` de `@cmtv/sdk` implementa ambas operaciones y usa los mismos esquemas de respuesta.
+
+El [manual de staging](infra/dokploy/README.md) describe el stack aislado, el autodespliegue en Dokploy y el ensayo manual de backup y restauración.
 
 ## Límites y bloqueantes
 - No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.

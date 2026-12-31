@@ -23,7 +23,7 @@
 
 Aceptada en P0-01. Node.js 24.24.0 LTS y pnpm 12.30.1 fijados en el repositorio. Turborepo ejecuta y almacena en caché las tareas de los paquetes de `apps/*`, `services/*` y `packages/*`. La base TypeScript usa `strict` y resolución `NodeNext` para paquetes ESM de Node. ESLint y Vitest se ejecutan a través del workspace. Las versiones directas se fijan en los manifiestos y las transitivas se registran en `pnpm-lock.yaml`.
 
-GitHub Actions usa los mismos scripts que el desarrollo local y exige instalación congelada. El workflow tiene permiso de lectura y las acciones se fijan por commit.
+La configuración inicial incluía un workflow de GitHub Actions con los mismos scripts. P0-06 cambia su ejecución a verificación manual local, según ADR 022.
 
 ## ADR 017 — Migraciones y base de desarrollo
 
@@ -46,6 +46,12 @@ P0-05 adopta Express 5.3.0 para HTTP, Zod 4.6.7 para validación y generación d
 La aplicación puede agregar un evento a su transacción de negocio mediante `appendOutboxEvent`. El publicador usa `publishNextEvent` fuera del proceso HTTP y confirma la entrega antes de marcar el evento. PostgreSQL bloquea la fila seleccionada para que dos publicadores concurrentes procesen filas distintas. Si falla el transporte o la confirmación local, una entrega puede repetirse. `consumeEvent` registra un recibo por consumidor y evento en la misma transacción que el efecto para permitir reintentos sin duplicarlo. Los registros anteriores sin correlación conservan compatibilidad usando el ID del evento. La conexión con una cola y el ciclo de reintentos corresponden al worker que incorpore un consumidor de negocio.
 
 Referencias de implementación. [Express](https://expressjs.com/en/guide/error-handling.html), [Zod JSON Schema](https://zod.dev/json-schema), [ioredis](https://github.com/redis/ioredis), [Prisma PostgreSQL](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql).
+
+## ADR 022 — Staging aislado en Dokploy
+
+P0-06 define un servicio Docker Compose en el VPS con instancias y volúmenes exclusivos de staging. PostgreSQL, Redis y el migrador comparten una red interna. Solo la API puede recibir un dominio de Dokploy y accede a PostgreSQL con un rol de lectura para las comprobaciones de P0-05. Un servicio sin red genera las credenciales la primera vez y las guarda en volúmenes separados. Los servicios montan en modo de solo lectura las credenciales que les corresponden. El migrador usa una imagen separada y aplica las migraciones antes de levantar la API. Dokploy gestiona el autodespliegue desde la rama seleccionada. El servidor local de contenido queda fuera de este despliegue.
+
+Por decisión del propietario, GitHub aloja el código y los PR. Las pruebas se lanzan manualmente y Dokploy construye y despliega desde la rama configurada. La prueba de staging usa un proyecto desechable, verifica el comportamiento al caer Redis y restaura un backup PostgreSQL en otra base del mismo servidor de ensayo. El [procedimiento de staging](../infra/dokploy/README.md) describe la verificación, el despliegue y el rollback.
 
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.

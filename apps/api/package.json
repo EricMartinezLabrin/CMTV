@@ -2,6 +2,7 @@
   "name": "@cmtv/api",
   "private": true,
   "type": "module",
+  "files": ["dist"],
   "scripts": {
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.build.json",

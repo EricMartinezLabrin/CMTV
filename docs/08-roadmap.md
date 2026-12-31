@@ -10,7 +10,7 @@ No iniciar todas las fases a la vez. Cada fila es un entregable verificable y pu
 | P0-03 | P0-01 | Compose dev Postgres/Redis; Prisma init, schema inicial revisado, migración y seed sintético; test DB aislado | migración desde cero y sobre snapshot; sin secretos |
 | P0-04 | P0-01 | Confirmar derechos, Roku elegibilidad/monetización, TMDB comercial, CDN; definir fixtures sintéticos y políticas | matriz de requisitos; bloqueantes explícitos; feature flags por tienda |
 | P0-05 | P0-03 | Express bootstrap, config validation, requestId, error handler, OpenAPI, health, logs; SDK TS; outbox | contrato versionado, pruebas health/error, evento dedup |
-| P0-06 | P0-02, P0-05 | Dokploy staging, redes privadas, Dockerfile, CI imagen, backup y restore básico | staging funcional; restore verificado; acceso DB externo bloqueado |
+| P0-06 | P0-02, P0-05 | Dokploy staging, redes privadas, Dockerfile, verificación manual de imágenes, backup y restore básico | staging funcional; restore verificado; acceso DB externo bloqueado |
 
 ## Fase 1 — Plataforma funcional Roku + IPTV + pipeline multimedia
 | ID | Depende | Tareas y subtareas | Aceptación / evidencia |
