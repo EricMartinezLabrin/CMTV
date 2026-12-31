@@ -39,6 +39,14 @@ Aceptada en P0-04 como implementación de ADR 013. La [matriz de requisitos](11-
 
 La primera beta usa material sintético propio. Los pagos en Roku, el proveedor externo en tienda, los anuncios, TMDB comercial, marca blanca y la CDN comercial dependen de las evidencias descritas en la matriz. La CDN para HLS propio se elige después de validar contrato, presupuesto, origen privado y autorización con caché caliente.
 
+## ADR 021 — Contrato HTTP y outbox transaccional
+
+P0-05 adopta Express 5.3.0 para HTTP, Zod 4.6.7 para validación y generación de esquemas OpenAPI 3.1 e ioredis 6.2.0 para comprobar Redis. `packages/contracts` comparte los esquemas entre el servidor, el documento versionado y el SDK. Readiness comprueba la estructura de PostgreSQL necesaria para esta fase y la disponibilidad de Redis con un plazo acotado. Los registros HTTP incluyen únicamente el UUID generado por el servidor, el estado, el tipo de evento y la duración cuando aplica.
+
+La aplicación puede agregar un evento a su transacción de negocio mediante `appendOutboxEvent`. El publicador usa `publishNextEvent` fuera del proceso HTTP y confirma la entrega antes de marcar el evento. PostgreSQL bloquea la fila seleccionada para que dos publicadores concurrentes procesen filas distintas. Si falla el transporte o la confirmación local, una entrega puede repetirse. `consumeEvent` registra un recibo por consumidor y evento en la misma transacción que el efecto para permitir reintentos sin duplicarlo. Los registros anteriores sin correlación conservan compatibilidad usando el ID del evento. La conexión con una cola y el ciclo de reintentos corresponden al worker que incorpore un consumidor de negocio.
+
+Referencias de implementación. [Express](https://expressjs.com/en/guide/error-handling.html), [Zod JSON Schema](https://zod.dev/json-schema), [ioredis](https://github.com/redis/ioredis), [Prisma PostgreSQL](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql).
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.

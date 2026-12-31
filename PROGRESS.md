@@ -6,6 +6,7 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
+| P0-05 | En revisión | Bootstrap HTTP, OpenAPI validado, SDK y [CI de integración verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924559251) en el [PR #6](https://github.com/EricMartinezLabrin/CMTV/pull/6) | Pendiente de fusión. |
 
 ## P0-01
 
@@ -36,5 +37,13 @@ El alcance incluye una matriz de derechos, Roku, TMDB y CDN en `docs/11-requisit
 - FFmpeg y FFprobe verificaron el MP4 H.264/AAC estéreo silencioso, la playlist HLS con dos segmentos de cuatro segundos y su decodificación. Se comprobó la correspondencia de canal y las horas UTC del XMLTV. La reproducción en Roku físico corresponde a la fase de implementación del cliente.
 
 - La implementación está en `bcb84ed`, rama `p0-04/politicas-de-publicacion`. GitHub Actions pasó la instalación congelada, lint, typecheck, Vitest, build y la integración PostgreSQL/Redis. [Ejecución de CI](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578)
+
+## P0-05
+
+La dependencia P0-03 está fusionada. El alcance cubre `apps/api`, los contratos y SDK de TypeScript y el outbox de `packages/db`. La aceptación exige un contrato `/v1` válido, comprobaciones de salud y errores, y deduplicación de un evento entregado más de una vez.
+
+- La API inicia con Express, valida configuración y genera identificadores de solicitud y registros JSON. El SDK consume los esquemas compartidos. La migración `20261231000100_outbox_correlation` agrega la correlación sin modificar los eventos anteriores ni sus recibos.
+- El 31 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, build, las 35 pruebas unitarias y la validación Prisma y OpenAPI. El proceso compilado devolvió liveness 200 y readiness 503 con servicios inaccesibles, y terminó correctamente con SIGTERM.
+- La [CI del commit `8cb46ff`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924559251) pasó las migraciones desde cero y sobre un snapshot, el diff con el esquema Prisma y la integración con PostgreSQL y Redis. La integración verificó reversión de negocio, reintento de publicación, deduplicación concurrente, aislamiento por consumidor y disponibilidad de la API. El ADR 021 documenta la integración con futuros workers.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

@@ -75,6 +75,8 @@ erDiagram
 ## Contratos REST por módulo
 Base `/v1`; A = admin con permiso específico, T = revendedor/tenant, U = cliente autenticado, D = dispositivo, I = servicio interno, P = público con rate limit. Cada operación exige validación, autorización por objeto y audit donde aplica. Crear especificaciones OpenAPI completas por tarea, incluyendo status 400/401/403/404/409/422/429/503 según contexto. Las rutas son propuesta técnica; no son implementación.
 
+P0-05 implementa `GET /v1/health/live` y `GET /v1/health/ready`. La API genera un UUID por solicitud y lo devuelve en `X-Request-Id`. La comprobación de disponibilidad devuelve 503 cuando falla una dependencia, vence el tiempo de comprobación o comienza el cierre. El [contrato generado y validado](../packages/contracts/openapi/v1.json) describe ambas rutas.
+
 | Módulo | Método y rutas | Acceso / comportamiento |
 |---|---|---|
 | Auth | POST /auth/login, /auth/refresh, /auth/logout, /auth/mfa/verify; GET /auth/me | P/U; error genérico, no enumerar cuentas; rotación refresh |
