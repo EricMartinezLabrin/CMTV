@@ -6,7 +6,8 @@
 | P0-02 | Pendiente | Inventario y mediciones en nodos reales | Datos de acceso al VPS OVH y al servidor local pendientes |
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
-| P0-05 | En revisión | Bootstrap HTTP, OpenAPI validado, SDK y [CI de integración verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924559251) en el [PR #6](https://github.com/EricMartinezLabrin/CMTV/pull/6) | Pendiente de fusión. |
+| P0-05 | Completada | [PR #6 fusionado](https://github.com/EricMartinezLabrin/CMTV/pull/6) en `8f62a88` con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924949282) | — |
+| P0-06 | En progreso | Stack de staging, imágenes, aislamiento y restauración en verificación | Despliegue en Dokploy pendiente. |
 
 ## P0-01
 
@@ -45,5 +46,9 @@ La dependencia P0-03 está fusionada. El alcance cubre `apps/api`, los contratos
 - La API inicia con Express, valida configuración y genera identificadores de solicitud y registros JSON. El SDK consume los esquemas compartidos. La migración `20261231000100_outbox_correlation` agrega la correlación sin modificar los eventos anteriores ni sus recibos.
 - El 31 de diciembre de 2026 pasaron la instalación congelada, lint, typecheck, build, las 35 pruebas unitarias y la validación Prisma y OpenAPI. El proceso compilado devolvió liveness 200 y readiness 503 con servicios inaccesibles, y terminó correctamente con SIGTERM.
 - La [CI del commit `8cb46ff`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924559251) pasó las migraciones desde cero y sobre un snapshot, el diff con el esquema Prisma y la integración con PostgreSQL y Redis. La integración verificó reversión de negocio, reintento de publicación, deduplicación concurrente, aislamiento por consumidor y disponibilidad de la API. El ADR 021 documenta la integración con futuros workers.
+
+## P0-06
+
+El alcance cubre `compose.staging.yml`, `infra/docker`, `infra/dokploy` y CI. P0-05 está fusionada. Se toma como entrada la ruta verificada en P0-02 y la decisión del propietario de mantener el VPS como único punto público y reservar el servidor local para almacenamiento privado. La evidencia detallada de P0-02 permanece en revisión. Para cerrar P0-06 se requiere staging funcional en Dokploy, una restauración verificada y comprobar que las bases carecen de acceso externo.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.

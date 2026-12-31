@@ -61,6 +61,8 @@ Con PostgreSQL migrado y Redis disponibles, ejecuta `pnpm build` y después `nod
 
 El [contrato OpenAPI v1](packages/contracts/openapi/v1.json) se genera con `pnpm --filter @cmtv/contracts build` seguido de `pnpm --filter @cmtv/contracts openapi:generate`. El cliente `CmtvClient` de `@cmtv/sdk` implementa ambas operaciones y usa los mismos esquemas de respuesta.
 
+El [manual de staging](infra/dokploy/README.md) describe el stack aislado de Dokploy y el ensayo de backup y restauración.
+
 ## Límites y bloqueantes
 - No se ha inspeccionado el VPS, el modelo exacto de CPU, la capacidad real de disco ni la disponibilidad pública del servidor local.
 - No se han adquirido derechos audiovisuales, licencia comercial TMDB ni aprobación de Roku. Un login o aceptación de términos no concede derechos de terceros. Las listas aportadas por usuarios externos son privadas; no se utilizan como fuente de ingestión sin autorización independiente verificable.

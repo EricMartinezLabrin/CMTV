@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+**/src/generated
+**/.git
+**/.env
+**/.env.*
+**/*.dump
+**/*.pem
+**/*.key
+**/secrets

@@ -47,6 +47,12 @@ La aplicación puede agregar un evento a su transacción de negocio mediante `ap
 
 Referencias de implementación. [Express](https://expressjs.com/en/guide/error-handling.html), [Zod JSON Schema](https://zod.dev/json-schema), [ioredis](https://github.com/redis/ioredis), [Prisma PostgreSQL](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql).
 
+## ADR 022 — Staging aislado en Dokploy
+
+P0-06 define un servicio Docker Compose en el VPS con instancias y volúmenes exclusivos de staging. PostgreSQL, Redis y el migrador comparten una red interna. Solo la API puede recibir un dominio de Dokploy y accede a PostgreSQL con un rol de lectura para las comprobaciones de P0-05. Los secretos se montan como archivos fuera del repositorio. El migrador usa una imagen separada y aplica las migraciones antes de levantar la API. El servidor local de contenido queda fuera de este despliegue.
+
+La prueba de CI usa un proyecto desechable sin puertos publicados, verifica el comportamiento al caer Redis y restaura un backup PostgreSQL en otra base del mismo servidor de ensayo. El [procedimiento de staging](../infra/dokploy/README.md) define la ejecución en Dokploy, la verificación externa y el rollback.
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.
