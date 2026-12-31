@@ -1,0 +1,9 @@
+{
+  "name": "@cmtv/db-migrate",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "dotenv": "18.0.10",
+    "prisma": "7.10.1"
+  }
+}
