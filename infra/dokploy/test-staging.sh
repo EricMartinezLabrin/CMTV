@@ -53,6 +53,15 @@ done
 api_container="$(compose ps -q cmtv-api)"
 test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$api_container")" = 0
 test "$(compose exec -T cmtv-api id -u)" != 0
+migrate_container="$(compose ps -aq migrate)"
+test "$(docker inspect --format '{{.State.ExitCode}}' "$migrate_container")" = 0
+migrate_image="$(docker inspect --format '{{.Image}}' "$migrate_container")"
+docker run --rm --network none --entrypoint sh "$migrate_image" -ec '
+  test "$(id -u)" != 0
+  test ! -d /workspace
+  test -f prisma/schema.prisma
+  test -r node_modules/prisma/build/index.js
+'
 for service in init-secrets migrate cmtv-api postgres redis; do
   container="$(compose ps -aq "$service")"
   test -n "$container"

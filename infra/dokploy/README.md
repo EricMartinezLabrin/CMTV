@@ -9,6 +9,8 @@ El stack de staging corre en un proyecto propio en el VPS, con PostgreSQL, Redis
 3. Dokploy construye las imágenes. `init-secrets` crea las credenciales en sus volúmenes Docker la primera vez y las reutiliza cuando se vuelve a desplegar. PostgreSQL inicializa el rol de lectura, `migrate` aplica el esquema y la API arranca tras la migración. El stack arranca con la configuración del repositorio, con la pestaña **Environment** vacía. Conserva los volúmenes de credenciales junto con los de datos y protege sus respaldos. [Orden de inicio de Compose](https://docs.docker.com/compose/how-tos/startup-order/)
 4. Comprueba que `cmtv-api` esté saludable en Dokploy. Si necesitas acceder por HTTPS, asocia únicamente `cmtv-api` al dominio de staging en el puerto 3000. PostgreSQL y Redis se mantienen en la red privada. [Dominios de Compose](https://docs.dokploy.com/docs/core/docker-compose/domains)
 
+La imagen de `migrate` contiene el CLI de Prisma, su configuración y las migraciones. Docker copia estos archivos desde la etapa de construcción a una imagen de ejecución con OpenSSL. Esto reduce los datos que Docker exporta en el VPS. [Construcción multietapa](https://docs.docker.com/build/building/multi-stage/)
+
 ## Backup y restauración
 
 En la pestaña **Backups** del servicio Compose, configura PostgreSQL con el destino de respaldo aprobado y con acceso privado. Realiza primero un respaldo de prueba y comprueba que aparece en ese destino. El respaldo de Redis no forma parte de la recuperación básica. PostgreSQL conserva el estado autoritativo. [Backups de Dokploy](https://docs.dokploy.com/docs/core/databases/backups)

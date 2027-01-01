@@ -7,7 +7,7 @@
 | P0-03 | Completada | Pruebas locales y [CI con Compose verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52639686608) en el [PR #2](https://github.com/EricMartinezLabrin/CMTV/pull/2) | — |
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 | P0-05 | Completada | [PR #6 fusionado](https://github.com/EricMartinezLabrin/CMTV/pull/6) en `8f62a88` con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924949282) | — |
-| P0-06 | En revisión | [PR #7](https://github.com/EricMartinezLabrin/CMTV/pull/7) con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52929914779) en arranque, redespliegue y restauración | Pendiente de sincronización en Dokploy por el propietario. |
+| P0-06 | En revisión | Configuración de [PR #7](https://github.com/EricMartinezLabrin/CMTV/pull/7) y nueva imagen del migrador verificadas en Docker local | Pendiente repetir el despliegue de Dokploy con el migrador reducido. |
 | F1-01 | En revisión | [PR #8](https://github.com/EricMartinezLabrin/CMTV/pull/8) con identidad, MFA, rotación, restablecimiento y auditoría verificados localmente | Pendiente de fusión. |
 
 ## P0-01
@@ -55,6 +55,7 @@ El alcance cubre `docker-compose.yml`, `infra/docker` e `infra/dokploy`. P0-05 e
 - Pasaron la instalación congelada, lint, typecheck, `pnpm test`, build, empaquetado de producción y validación local de Docker Compose. La [CI del commit `e8ccece`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52927034308) levantó el stack desechable, construyó ambas imágenes y verificó la migración, los reinicios de disponibilidad, los permisos de la API y el aislamiento de PostgreSQL y Redis. El backup superó la comprobación SHA-256. La copia restaurada conservó el registro de prueba y el historial de migraciones.
 - La [CI del commit `58e58fd`](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52929914779) validó el primer arranque desde el repositorio, el redespliegue sobre los mismos volúmenes y la restauración con datos conservados. La comprobación local verificó que las credenciales se reutilizan y que la inicialización se detiene ante un volumen de credenciales ausente con datos existentes. La primera sincronización en Dokploy queda a cargo del propietario.
 - A petición del propietario se retira el workflow automático de GitHub Actions del PR. Se conservan las pruebas locales y los scripts del ensayo manual de staging. Dokploy sigue a cargo del autodespliegue.
+- El 31 de diciembre de 2026, Dokploy marcó como fallido el primer despliegue. El registro terminó al exportar la imagen de migración, después de exportar la API, sin un mensaje de causa. La corrección separa el entorno de compilación de la imagen final de Prisma. En el ensayo local la imagen final pesó 145 MB y se exportó en 18,5 s. Pasaron el arranque, la migración, el redespliegue, la restauración, lint, typecheck, tests y build. La comprobación final queda en el próximo despliegue de Dokploy.
 
 ## F1-01
 
