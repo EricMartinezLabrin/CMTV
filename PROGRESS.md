@@ -8,7 +8,7 @@
 | P0-04 | Completada | Matriz, fixtures y [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52651684578) en el [PR #3](https://github.com/EricMartinezLabrin/CMTV/pull/3) | — |
 | P0-05 | Completada | [PR #6 fusionado](https://github.com/EricMartinezLabrin/CMTV/pull/6) en `8f62a88` con [CI verde](https://github.com/EricMartinezLabrin/CMTV/actions/runs/52924949282) | — |
 | P0-06 | En revisión | Configuración de [PR #7](https://github.com/EricMartinezLabrin/CMTV/pull/7) y nueva imagen del migrador verificadas en Docker local | Dokploy arrancó con imágenes existentes. Pendiente verificar un despliegue que construya imágenes nuevas tras el error de cuota en `/tmp`. |
-| F1-01 | En revisión | [PR #8](https://github.com/EricMartinezLabrin/CMTV/pull/8) con identidad, MFA, rotación, restablecimiento y auditoría verificados localmente | Pendiente de fusión. |
+| F1-01 | Completada | [PR #8](https://github.com/EricMartinezLabrin/CMTV/pull/8) y [PR #10](https://github.com/EricMartinezLabrin/CMTV/pull/10) fusionados. Inicio de sesión verificado en desarrollo. | — |
 
 ## P0-01
 
@@ -70,4 +70,4 @@ Depende de P0-05, ya fusionada. Implementa las rutas de identidad y el aprovisio
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
 
-- F1-01, configuración de identidad en desarrollo: el despliegue incorpora claves persistentes para acceso y MFA. Si hay datos y falta alguna clave, el arranque se detiene hasta recuperarla. La verificación en Dokploy y la prueba de login siguen pendientes.
+- F1-01, configuración de identidad en desarrollo: el despliegue incorpora claves persistentes para acceso y MFA. Si hay datos y falta alguna clave, el arranque se detiene hasta recuperarla. El 2 de enero de 2027 Dokploy desplegó el PR #10 con la API saludable y las claves configuradas. Una identidad sintética inició sesión y fue retirada junto con su sesión.
