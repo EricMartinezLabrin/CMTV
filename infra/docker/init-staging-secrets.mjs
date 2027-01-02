@@ -38,3 +38,15 @@ const acl = `user default on #${redisHash} +ping +info +select +client|setinfo +
 const aclPath = `${credentials}/redis/users.acl`
 publishFile(aclPath, acl)
 if (readFileSync(aclPath, 'utf8') !== acl) throw new Error('La ACL existente no coincide con la credencial de Redis.')
+
+// Never replace identity keys on an existing database. Restore or provision them explicitly.
+for (const name of ['auth-access-key', 'auth-mfa-key']) {
+  const path = `${credentials}/postgres-app/${name}`
+  if (hasData && !existsSync(path)) {
+    throw new Error('Falta una clave de identidad con datos existentes. Restaura o aprovisiona las claves.')
+  }
+  publishFile(path, randomBytes(32).toString('hex'))
+  if (!/^[0-9a-f]{64}$/.test(readFileSync(path, 'utf8'))) {
+    throw new Error('Una clave de identidad tiene un formato inválido.')
+  }
+}

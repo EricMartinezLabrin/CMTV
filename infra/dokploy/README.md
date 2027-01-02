@@ -41,3 +41,5 @@ Para revertir la API, vuelve al ref o imagen previamente revisados una vez compr
 ## Verificación manual
 
 Desde un entorno local con Docker, `bash infra/dokploy/test-staging.sh` construye las imágenes, arranca un proyecto desechable con la configuración del repositorio y vuelve a desplegar sobre los mismos volúmenes. Comprueba migración, disponibilidad, aislamiento y restauración. Los secretos y datos del ensayo se retiran al finalizar. Dokploy construye y despliega al sincronizar la rama configurada.
+
+Las claves de acceso y MFA se guardan en el volumen persistente `postgres-app-secret`. En un stack nuevo, `init-secrets` las genera. Si ya hay datos y falta alguna clave, la inicialización se detiene para evitar reemplazar claves usadas para cifrado o sesiones. Para habilitar identidad por primera vez en un stack existente, un operador autorizado debe comprobar que no existen factores MFA cifrados y crear ambas claves de 32 bytes en formato hexadecimal en ese volumen. Conservar el volumen cifrado en los backups y restaurarlo junto con PostgreSQL.

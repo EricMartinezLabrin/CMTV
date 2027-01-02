@@ -44,6 +44,20 @@ health() {
 
 health live 200
 health ready 200
+compose exec -T cmtv-api node -e '
+  fetch("http://127.0.0.1:3000/v1/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "fixture-inexistente", password: "fixture-local" })
+  }).then((response) => { if (response.status !== 401) process.exitCode = 1 })
+    .catch(() => { process.exitCode = 1 })
+'
+identity_hash="$(compose exec -T cmtv-api node -e '
+  const { createHash } = require("node:crypto")
+  const fs = require("node:fs")
+  const hash = createHash("sha256")
+  for (const path of [process.env.AUTH_ACCESS_KEY_FILE, process.env.AUTH_MFA_KEY_FILE]) hash.update(fs.readFileSync(path))
+  console.log(hash.digest("hex"))
+')"
 test "$(docker network inspect --format '{{.Internal}}' "${project}_data")" = true
 for service in postgres redis; do
   container="$(compose ps -q "$service")"
@@ -104,6 +118,14 @@ psql --dbname cmtv_staging --command "
 "
 # Simulate a fresh Dokploy rollout with the existing volumes.
 compose up --force-recreate --wait --wait-timeout 120
+identity_hash_after="$(compose exec -T cmtv-api node -e '
+  const { createHash } = require("node:crypto")
+  const fs = require("node:fs")
+  const hash = createHash("sha256")
+  for (const path of [process.env.AUTH_ACCESS_KEY_FILE, process.env.AUTH_MFA_KEY_FILE]) hash.update(fs.readFileSync(path))
+  console.log(hash.digest("hex"))
+')"
+test "$identity_hash" = "$identity_hash_after"
 health live 200
 health ready 200
 compose exec -T postgres pg_dump --format=custom --username cmtv cmtv_staging > "$scratch/backup.dump"

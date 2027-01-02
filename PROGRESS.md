@@ -69,3 +69,5 @@ Depende de P0-05, ya fusionada. Implementa las rutas de identidad y el aprovisio
 - `bash infra/dokploy/test-staging.sh` pasó en un stack Docker local desechable. Verificó la construcción de imágenes, la migración, el arranque, las redes privadas, el redespliegue y la restauración del backup. Se comprobó Argon2id en la imagen final de la API. El PR sigue pendiente de fusión.
 
 Estados: pendiente, en progreso, bloqueada, en revisión, completada. Registrar fecha, commit/PR, comandos de prueba y resultados, cambios de decisión, migraciones, notas de despliegue y próximos pasos.
+
+- F1-01, configuración de identidad en desarrollo: el despliegue incorpora claves persistentes para acceso y MFA. Si hay datos y falta alguna clave, el arranque se detiene hasta recuperarla. La verificación en Dokploy y la prueba de login siguen pendientes.
