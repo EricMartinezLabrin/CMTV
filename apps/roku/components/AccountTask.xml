@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="AccountTask" extends="Task">
+    <interface>
+        <field id="requestId" type="integer" />
+        <field id="session" type="assocarray" />
+        <field id="expiry" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/Session.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Playlist.brs" />
+    <script type="text/brightscript" uri="pkg:/components/AccountTask.brs" />
+</component>

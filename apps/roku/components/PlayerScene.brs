@@ -6,10 +6,13 @@ sub init()
     m.settingsStatus = m.top.FindNode("settingsStatus")
     m.settingsPanel = m.top.FindNode("settingsPanel")
     m.settingsButton = m.top.FindNode("settingsButton")
+    m.logoutButton = m.top.FindNode("logoutButton")
+    m.expiryLabel = m.top.FindNode("expiryLabel")
+    m.expiryTimer = m.top.FindNode("expiryTimer")
     m.searchButton = m.top.FindNode("searchButton")
     m.activeSection = m.top.FindNode("activeSection")
     m.sections = ["tv", "movies", "series"]
-    m.navigation = [m.top.FindNode("tvButton"), m.top.FindNode("moviesButton"), m.top.FindNode("seriesButton"), m.searchButton, m.settingsButton]
+    m.navigation = [m.top.FindNode("tvButton"), m.top.FindNode("moviesButton"), m.top.FindNode("seriesButton"), m.searchButton, m.settingsButton, m.logoutButton]
     m.sectionIndex = 0
     m.query = ""
     m.catalogLimited = false
@@ -31,6 +34,9 @@ sub init()
     m.featured = invalid
     m.playing = false
     m.task = invalid
+    m.accountTask = invalid
+    m.activeSession = invalid
+    m.sessionCandidate = invalid
     m.launchComplete = false
     m.pendingLink = invalid
     m.linkedReplacement = invalid
@@ -45,6 +51,9 @@ sub init()
     m.channels.ObserveField("rowItemSelected", "OnChannel")
     m.channels.ObserveField("rowItemFocused", "OnChannelFocused")
     m.settingsButton.ObserveField("buttonSelected", "OpenSettings")
+    m.logoutButton.ObserveField("buttonSelected", "Logout")
+    m.expiryTimer.ObserveField("fire", "UpdateExpiry")
+    m.expiryTimer.control = "start"
     m.searchButton.ObserveField("buttonSelected", "OpenSearch")
     for index = 0 to m.sections.Count() - 1
         m.navigation[index].ObserveField("buttonSelected", "OnSectionSelected")
@@ -54,6 +63,59 @@ sub init()
     UpdateFeature(invalid)
     ShowLogin()
     m.top.SignalBeacon("AppDialogInitiate")
+end sub
+
+sub RestoreSession()
+    session = CmtvReadSession()
+    if session = invalid then return
+    m.activeSession = session
+    if session.kind = "xtream"
+        m.credentials = { server: session.address, username: session.username, password: session.password }
+        m.externalMode = true
+        UpdateLoginControls()
+    end if
+    StartPlaylist(session.address, session.kind = "xtream", session.allowHttp = true)
+    SetStatus("Restaurando sesión…")
+end sub
+
+sub Logout()
+    CancelPlaylist()
+    ClearLoginDraft()
+end sub
+
+sub RememberLoadedSession()
+    if m.sessionCandidate = invalid then return
+    m.activeSession = m.sessionCandidate
+    if not CmtvSaveSession(m.activeSession) then m.sessionSaveFailed = true
+    UpdateExpiry()
+    if m.activeSession.kind <> "xtream" then return
+    task = CreateObject("roSGNode", "AccountTask")
+    task.requestId = m.requestId
+    task.session = m.activeSession
+    task.ObserveField("expiry", "OnAccountExpiry")
+    m.accountTask = task
+    task.control = "run"
+end sub
+
+sub OnAccountExpiry(event as object)
+    if m.accountTask = invalid or m.activeSession = invalid then return
+    if event.GetRoSGNode().requestId <> m.requestId then return
+    m.accountTask = invalid
+    expiry = event.GetData()
+    if expiry = "" then return
+    m.activeSession.expiry = expiry
+    m.sessionSaveFailed = not CmtvSaveSession(m.activeSession)
+    UpdateExpiry()
+    if m.browser.visible then UpdateCatalogStatus()
+end sub
+
+sub UpdateExpiry()
+    if m.activeSession = invalid or m.activeSession.kind <> "xtream"
+        m.expiryLabel.text = "Vencimiento no disponible"
+    else
+        now = CreateObject("roDateTime")
+        m.expiryLabel.text = CmtvExpiryLabel(m.activeSession.expiry, now.AsSecondsLong())
+    end if
 end sub
 
 sub SetStatus(message as string)
@@ -98,14 +160,23 @@ end sub
 
 sub ClearLoginDraft()
     if m.task <> invalid then return
+    if not CmtvForgetSession()
+        SetStatus("No se pudo borrar la sesión del Roku. Vuelve a intentarlo.")
+        return
+    end if
+    m.accountTask = invalid
+    m.activeSession = invalid
+    m.sessionCandidate = invalid
+    m.sessionSaveFailed = false
     m.pendingLink = invalid
     m.externalMode = false
     m.credentials = { server: "", username: "", password: "" }
     m.catalog = []
     m.visibleRows = []
     m.channels.content = CreateObject("roSGNode", "ContentNode")
+    m.catalogRoot = invalid
     UpdateFeature(invalid)
-    SetStatus("")
+    SetStatus("Sesión cerrada.")
     ShowLogin()
 end sub
 
@@ -267,6 +338,19 @@ end sub
 
 sub StartPlaylist(address as string, isXtream as boolean, allowHttp as boolean)
     if m.task <> invalid then return
+    m.accountTask = invalid
+    m.sessionSaveFailed = false
+    m.sessionCandidate = { address: address, kind: "m3u", allowHttp: allowHttp, expiry: "" }
+    if isXtream
+        m.sessionCandidate.kind = "xtream"
+        m.sessionCandidate.username = m.credentials.username
+        m.sessionCandidate.password = m.credentials.password
+        if m.activeSession <> invalid and m.activeSession.kind = "xtream"
+            if m.activeSession.address = address and m.activeSession.username = m.credentials.username and m.activeSession.password = m.credentials.password
+                m.sessionCandidate.expiry = m.activeSession.expiry
+            end if
+        end if
+    end if
     m.catalog = []
     m.visibleRows = []
     m.catalogLimited = false
@@ -329,6 +413,7 @@ sub OnPlaylist(event as object)
             m.catalog.Push(entry)
         end for
         if firstBatch
+            RememberLoadedSession()
             OpenLoadedCatalog()
             if syncing
                 m.deadline.control = "stop"
@@ -498,6 +583,7 @@ sub UpdateCatalogStatus()
     else if m.catalogLimited
         message = message + "  ·  Lista parcial"
     end if
+    if m.sessionSaveFailed = true then message = message + "  ·  No se pudo guardar la sesión"
     SetStatus(message)
 end sub
 
@@ -648,6 +734,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         OpenSettings()
         return true
     else if key = "back"
+        if m.primaryButton.HasFocus() or m.channels.IsInFocusChain()
+            FocusCatalogMenu()
+            return true
+        end if
         if m.query = "" then return false
         ShowCatalog("")
         return true
@@ -657,6 +747,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "down" and m.primaryButton.HasFocus() and m.visibleRows.Count() > 0
         m.channels.SetFocus(true)
         return true
+    else if key = "up" and m.channels.IsInFocusChain()
+        position = m.channels.rowItemFocused
+        if position.Count() = 0 or position[0] = 0
+            FocusCatalogMenu()
+            return true
+        end if
     end if
     for index = 0 to m.navigation.Count() - 1
         if m.navigation[index].HasFocus()

@@ -7,6 +7,7 @@ sub Main(args as dynamic)
     scene = screen.CreateScene("PlayerScene")
     screen.Show()
     if CmtvIsDeepLinkRequest(args) then scene.deepLink = args
+    scene.restoreSession = true
 
     while true
         message = wait(0, port)

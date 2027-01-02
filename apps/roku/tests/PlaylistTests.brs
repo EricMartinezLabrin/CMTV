@@ -57,10 +57,26 @@ sub Main()
     CheckCatalogSections()
     CheckPlaylistBlocks()
     CheckProgressiveCatalog()
+    CheckSession()
     CheckLoginDraft()
     CheckBackNavigation()
     CheckDeepLinks()
     print "CMTV playlist tests passed"
+end sub
+
+sub CheckSession()
+    session = { kind: "xtream", address: "https://provider.example.invalid", username: "demo", password: "demo", allowHttp: false }
+    Check("A saved Xtream session round-trips", CmtvSessionFromJson(FormatJson(session)).username = "demo")
+    session.address = "http://provider.example.invalid"
+    Check("An insecure session needs the prior explicit approval", CmtvSessionFromJson(FormatJson(session)) = invalid)
+    session.allowHttp = true
+    Check("An approved HTTP session retains its source", CmtvSessionFromJson(FormatJson(session)).address = session.address)
+    Check("A direct playlist can be restored", CmtvSessionFromJson(FormatJson({ kind: "m3u", address: "https://provider.example.invalid/list.m3u" })).kind = "m3u")
+    Check("Provider expiry accepts text or integer seconds", CmtvXtreamExpiry(FormatJson({ user_info: { auth: "1", exp_date: "1800000000" } })) = "1800000000" and CmtvXtreamExpiry(FormatJson({ user_info: { auth: 1, exp_date: 1800000000 } })) = "1800000000")
+    Check("A missing or unauthenticated expiry is unknown", CmtvXtreamExpiry(FormatJson({ user_info: { auth: 1 } })) = "" and CmtvXtreamExpiry(FormatJson({ user_info: { auth: 0, exp_date: "1800000000" } })) = "")
+    Check("Provider can report no expiration", CmtvXtreamExpiry("{""user_info"":{""auth"":1,""exp_date"":null}}") = "never")
+    Check("Days update from the remaining seconds", CmtvExpiryLabel("1800000000", 1799913599) = "Quedan 2 días" and CmtvExpiryLabel("1800000000", 1799999999) = "Queda 1 día")
+    Check("Past expiry is shown as expired", CmtvExpiryLabel("1800000000", 1800000000) = "Suscripción vencida")
 end sub
 
 sub CheckCatalogSections()
@@ -280,6 +296,14 @@ end sub
 
 sub CheckBackNavigation()
     control = {
+        inFocusChain: false
+        rowItemFocused: [0, 0]
+        HasFocus: function() as boolean
+            return false
+        end function
+        IsInFocusChain: function() as boolean
+            return m.inFocusChain
+        end function
         SetFocus: sub(focus as boolean)
             m.focused = focus
         end sub
@@ -292,6 +316,12 @@ sub CheckBackNavigation()
     m.channels = control
     m.primaryButton = control
     Check("Back at the catalog root is delegated to Roku", not onKeyEvent("back", true))
+    m.navigation = [{ SetFocus: control.SetFocus }]
+    m.sectionIndex = 0
+    m.channels.inFocusChain = true
+    Check("Back from a row opens the top navigation", onKeyEvent("back", true) and m.navigation[0].focused)
+    m.navigation[0].focused = false
+    Check("Up from the first row opens the top navigation", onKeyEvent("up", true) and m.navigation[0].focused)
 
     m.player = { visible: true }
     m.playing = true
