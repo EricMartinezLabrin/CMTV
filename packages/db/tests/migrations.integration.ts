@@ -33,6 +33,7 @@ describe('Migraciones PostgreSQL', () => {
       '20261229000100_init',
       '20261229000200_integrity',
       '20261231000100_outbox_correlation',
+      '20261231000200_identity',
     ])
 
     const seed = await clean.query(`
@@ -67,6 +68,7 @@ describe('Migraciones PostgreSQL', () => {
       '20261229000100_init',
       '20261229000200_integrity',
       '20261231000100_outbox_correlation',
+      '20261231000200_identity',
     ])
   })
 

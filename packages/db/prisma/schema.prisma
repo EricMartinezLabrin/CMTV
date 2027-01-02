@@ -98,9 +98,13 @@ model User {
   passwordHash       String
   email              String?
   active             Boolean          @default(true)
+  passwordResetRequired Boolean       @default(false)
   memberships        Membership[]
   account            Account?
   refreshSessions    RefreshSession[]
+  identityChallenges IdentityChallenge[]
+  mfaFactor          MfaFactor?
+  recoveryCodes      MfaRecoveryCode[]
   createdAt          DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
 }
@@ -152,10 +156,53 @@ model RefreshSession {
   tokenHash String    @unique
   expiresAt DateTime  @db.Timestamptz(3)
   revokedAt DateTime? @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  mfaVerified Boolean   @default(false)
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   user      User      @relation(fields: [userId], references: [id])
 
   @@index([userId, familyId])
+}
+
+enum IdentityChallengeKind {
+  MFA
+  RESET
+}
+
+model IdentityChallenge {
+  tokenHash String                @id @db.VarChar(64)
+  userId    String                @db.Uuid
+  kind      IdentityChallengeKind
+  expiresAt DateTime              @db.Timestamptz(3)
+  usedAt    DateTime?             @db.Timestamptz(3)
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+  @@index([expiresAt])
+}
+
+model MfaFactor {
+  userId          String @id @db.Uuid
+  secretEncrypted String
+  lastStep        Int?
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MfaRecoveryCode {
+  userId   String    @db.Uuid
+  codeHash String    @db.VarChar(64)
+  usedAt   DateTime? @db.Timestamptz(3)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, codeHash])
+}
+
+model IdentityThrottle {
+  key       String   @id @db.VarChar(64)
+  hits      Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }
 
 model Account {

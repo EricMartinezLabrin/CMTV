@@ -1,7 +1,7 @@
 import { createDatabase } from '@cmtv/db'
 import { Redis } from 'ioredis'
 
-export function createDependencies(databaseUrl: string, redisUrl: string) {
+export function createDependencies(databaseUrl: string, redisUrl: string, identityEnabled = false) {
   const db = createDatabase(databaseUrl)
   const redis = new Redis(redisUrl, {
     lazyConnect: true,
@@ -15,12 +15,21 @@ export function createDependencies(databaseUrl: string, redisUrl: string) {
   })
 
   return {
+    db,
     probes: [
       async () => {
         await db.$queryRaw`
           SELECT "OutboxEvent"."correlationId", "ConsumerReceipt"."eventId"
           FROM "OutboxEvent" CROSS JOIN "ConsumerReceipt" LIMIT 0
         `
+        if (identityEnabled) {
+          await db.$queryRaw`
+            SELECT "User"."passwordResetRequired", "RefreshSession"."consumedAt",
+                   "MfaFactor"."lastStep", "IdentityChallenge"."usedAt", "IdentityThrottle"."expiresAt"
+            FROM "User" CROSS JOIN "RefreshSession" CROSS JOIN "MfaFactor"
+            CROSS JOIN "IdentityChallenge" CROSS JOIN "IdentityThrottle" LIMIT 0
+          `
+        }
       },
       async () => {
         if (await redis.ping() !== 'PONG') throw new Error('Redis no respondió a PING.')

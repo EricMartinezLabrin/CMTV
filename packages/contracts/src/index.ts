@@ -18,3 +18,4 @@ export const eventEnvelope = z.strictObject({
 export type EventEnvelope = z.infer<typeof eventEnvelope>
 
 export { openApi } from './spec.js'
+export * from './identity.js'

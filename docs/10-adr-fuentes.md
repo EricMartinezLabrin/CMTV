@@ -53,6 +53,16 @@ P0-06 define un servicio Docker Compose en el VPS con instancias y volúmenes ex
 
 Por decisión del propietario, GitHub aloja el código y los PR. Las pruebas se lanzan manualmente y Dokploy construye y despliega desde la rama configurada. La prueba de staging usa un proyecto desechable, verifica el comportamiento al caer Redis y restaura un backup PostgreSQL en otra base del mismo servidor de ensayo. El [procedimiento de staging](../infra/dokploy/README.md) describe la verificación, el despliegue y el rollback.
 
+## ADR 023 — Identidad y sesiones
+
+F1-01 usa Argon2id con 19 MiB, dos iteraciones y un hilo como configuración inicial. La API devuelve el mismo error para contraseñas incorrectas, usuarios inexistentes y administradores sin MFA enrolado. Los límites por IP y por usuario o reto dentro de esa IP usan contadores de cinco minutos en PostgreSQL. El proxy de confianza se configura por IP explícita.
+
+Los JWT de acceso duran diez minutos. La API valida emisor, audiencia y algoritmo y comprueba en PostgreSQL que la familia siga activa. El refresh es aleatorio, se guarda por hash y rota con una caducidad de familia de 30 días. El bloqueo transaccional por usuario serializa rotaciones, consumo de retos y revocaciones. Si un refresh ya consumido vuelve a presentarse, se revoca la familia antes de rechazar la solicitud. Los clientes deben serializar su renovación para evitar revocar una sesión válida por dos peticiones simultáneas.
+
+Administradores y cuentas enroladas completan TOTP o un código de recuperación de uso único. El secreto TOTP se cifra con JWE y una clave distinta de la firma de JWT. El consumo del reto, del paso TOTP o del código de recuperación, y la emisión de sesión ocurren en la misma transacción. El restablecimiento manual exige que un vendedor o administrador del tenant tenga `account.reset` y confirme la verificación de identidad. Cierra las sesiones previas y emite una credencial de 15 minutos para establecer una contraseña. El procedimiento devuelve el código solo al operador autorizado y el registro de auditoría conserva identificadores y resultado.
+
+Las claves se suministran mediante archivos privados. En Dokploy, monta los dos archivos mediante el mecanismo de secretos de la instancia y define `AUTH_ACCESS_KEY_FILE` y `AUTH_MFA_KEY_FILE` con sus rutas dentro de la API. La API conserva sus comprobaciones de salud cuando esos archivos aún no están configurados. El alcance de roles y membresías, el seed de superadmin y los portales que usarán cookies quedan en sus respectivas tareas. [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [jose](https://github.com/panva/jose), [OTPAuth](https://www.npmjs.com/package/otpauth).
+
 ## Fuentes oficiales consultadas el 29 de diciembre de 2026
 - Roku, especificaciones multimedia: https://developer.roku.com/dev/docs/media — HLS, variantes alineadas, AAC estéreo de respaldo y compatibilidad de códec.
 - Roku, criterios certificación: https://developer.roku.com/dev/docs/certification — rendimiento, dispositivos y cumplimiento de tienda.

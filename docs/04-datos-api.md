@@ -79,7 +79,7 @@ P0-05 implementa `GET /v1/health/live` y `GET /v1/health/ready`. La API genera u
 
 | Módulo | Método y rutas | Acceso / comportamiento |
 |---|---|---|
-| Auth | POST /auth/login, /auth/refresh, /auth/logout, /auth/mfa/verify; GET /auth/me | P/U; error genérico, no enumerar cuentas; rotación refresh |
+| Auth | POST /auth/login, /auth/refresh, /auth/logout, /auth/mfa/verify, /auth/reset-password; GET /auth/me | P/U; error genérico, no enumerar cuentas; rotación refresh y credencial de restablecimiento de un uso |
 | Pairing | POST /pairing/start, /pairing/confirm; GET /pairing/:code/status; POST /pairing/exchange | D/U; código corto TTL, confirmación y rate limit, token de un uso |
 | Admin cuentas | GET/POST /admin/accounts; GET/PATCH /admin/accounts/:id; POST .../suspend, .../reactivate, .../reset-password | A/T; recuperación solo vendedor/admin con permiso |
 | RBAC | GET/POST /admin/roles; PATCH/DELETE /admin/roles/:id; GET /admin/permissions; PUT /admin/memberships/:id/role | A; no borrar rol fijo ni escalada |
